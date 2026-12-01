@@ -212,7 +212,7 @@ export function ComponentsLayersTab() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${totalLayers} layers...`}
-            className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090b10] py-1.5 pr-7 pl-8 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-sky-500 dark:focus:border-white/25 focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070707] py-1.5 pr-7 pl-8 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-sky-500 dark:focus:border-white/25 focus:outline-none"
           />
           {query && (
             <button

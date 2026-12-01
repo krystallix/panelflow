@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Switch as PineSwitch } from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface SwitchProps {
@@ -12,7 +13,7 @@ export interface SwitchProps {
 }
 
 /**
- * Compact toggle switch primitive.
+ * Compact toggle switch primitive powered by @risewise/pine-ui.
  */
 export const Switch: React.FC<SwitchProps> = ({
   checked,
@@ -22,28 +23,12 @@ export const Switch: React.FC<SwitchProps> = ({
   className,
 }) => {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
+    <PineSwitch
+      checked={checked}
       disabled={disabled}
-      onClick={() => !disabled && onChange(!checked)}
-      className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer",
-        "disabled:opacity-40 disabled:cursor-not-allowed",
-        checked
-          ? "bg-emerald-500 border-emerald-500"
-          : "bg-slate-200 border-slate-300 dark:bg-white/10 dark:border-white/15",
-        className
-      )}
-    >
-      <span
-        className={cn(
-          "inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform",
-          checked ? "translate-x-4" : "translate-x-0.5"
-        )}
-      />
-    </button>
+      aria-label={label}
+      onCheckedChange={(next) => !disabled && onChange(Boolean(next))}
+      className={cn(className)}
+    />
   );
 };

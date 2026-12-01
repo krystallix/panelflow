@@ -403,8 +403,8 @@ describe("usePanelStore - Default 2D & Context Menu Actions", () => {
       "mccb-100a",
       "contactor",
       "tor",
-      "psu-24v",
-      "terminal-block",
+      "relay-socket-mk3p",
+      "relay-socket-my4n",
     ] as const;
 
     for (const p of parts) {
@@ -414,7 +414,7 @@ describe("usePanelStore - Default 2D & Context Menu Actions", () => {
     const state = usePanelStore.getState();
     expect(state.recentPartIds.length).toBe(8);
     // Most recent is at front
-    expect(state.recentPartIds[0]).toBe("terminal-block");
+    expect(state.recentPartIds[0]).toBe("relay-socket-my4n");
     // Oldest 'mcb-1p' was dropped
     expect(state.recentPartIds.includes("mcb-1p")).toBe(false);
 

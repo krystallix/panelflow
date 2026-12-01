@@ -243,18 +243,55 @@ export function BomPanelTab() {
     report.wireDucts.length +
     report.cadAssets.length;
 
+  const cableBreakdown = useMemo(() => {
+    const colorHex: Record<string, string> = {
+      R: "#dc2626",
+      S: "#eab308",
+      T: "#2563eb",
+      N: "#0284c7",
+      PE: "#16a34a",
+      "DC+": "#ef4444",
+      "DC-": "#1e293b",
+    };
+    const map = new Map<
+      string,
+      { colorCode: string; hex: string; gaugeMm2: string; totalMm: number; count: number }
+    >();
+    for (const w of report.wires) {
+      const key = `${w.colorCode}__${w.gaugeMm2}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.totalMm += w.cutLengthMm;
+        existing.count += 1;
+      } else {
+        map.set(key, {
+          colorCode: w.colorCode,
+          hex: colorHex[w.colorCode] ?? "#64748b",
+          gaugeMm2: w.gaugeMm2,
+          totalMm: w.cutLengthMm,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      const gDiff = parseFloat(b.gaugeMm2) - parseFloat(a.gaugeMm2);
+      if (gDiff !== 0) return gDiff;
+      return a.colorCode.localeCompare(b.colorCode);
+    });
+  }, [report.wires]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Scope Toggle & Summary Stats */}
       <div className="shrink-0 space-y-2.5 border-b border-[#e2e8f0] dark:border-white/10 px-3 py-2.5">
         {/* Scope Toggle: [Active Sheet] | [All Sheets] */}
-        <div className="grid grid-cols-2 rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#171a21] p-0.5 text-[11px] font-medium">
+        <div className="grid grid-cols-2 rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#141414] p-0.5 text-[11px] font-medium">
           <button
             type="button"
             onClick={() => setScope("active")}
             className={`truncate rounded-md px-2 py-1 transition-all ${
               scope === "active"
-                ? "bg-white dark:bg-[#222733] text-[#0f172a] dark:text-white font-semibold shadow-xs"
+                ? "bg-white dark:bg-[#262626] text-[#0f172a] dark:text-white font-semibold shadow-xs"
                 : "text-[#64748b] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white"
             }`}
             title={activeSheetName}
@@ -266,7 +303,7 @@ export function BomPanelTab() {
             onClick={() => setScope("all")}
             className={`truncate rounded-md px-2 py-1 transition-all ${
               scope === "all"
-                ? "bg-white dark:bg-[#222733] text-[#0f172a] dark:text-white font-semibold shadow-xs"
+                ? "bg-white dark:bg-[#262626] text-[#0f172a] dark:text-white font-semibold shadow-xs"
                 : "text-[#64748b] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white"
             }`}
           >
@@ -276,7 +313,7 @@ export function BomPanelTab() {
 
         {/* 2x2 Summary Stats Grid */}
         <div className="grid grid-cols-2 gap-1.5">
-          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2">
+          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2">
             <div className="font-sans text-[9px] font-semibold uppercase tracking-wider text-[#64748b] dark:text-slate-400">
               Parts
             </div>
@@ -290,7 +327,7 @@ export function BomPanelTab() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2">
+          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2">
             <div className="font-sans text-[9px] font-semibold uppercase tracking-wider text-[#64748b] dark:text-slate-400">
               DIN Rail
             </div>
@@ -304,7 +341,7 @@ export function BomPanelTab() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2">
+          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2">
             <div className="font-sans text-[9px] font-semibold uppercase tracking-wider text-[#64748b] dark:text-slate-400">
               Wires
             </div>
@@ -318,7 +355,7 @@ export function BomPanelTab() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2">
+          <div className="relative group/cable rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2 cursor-help hover:border-emerald-400/60 transition-colors">
             <div className="font-sans text-[9px] font-semibold uppercase tracking-wider text-[#64748b] dark:text-slate-400">
               Cable
             </div>
@@ -330,11 +367,52 @@ export function BomPanelTab() {
                 m
               </span>
             </div>
+
+            {/* Hover Popover: Total Cable Length per Color & Gauge */}
+            <div className="pointer-events-none opacity-0 scale-95 group-hover/cable:opacity-100 group-hover/cable:scale-100 group-hover/cable:pointer-events-auto transition-all duration-150 origin-top-right absolute top-full right-0 mt-1.5 z-50 w-52 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#141414] p-2.5 shadow-2xl">
+              <div className="mb-1.5 pb-1 border-b border-slate-100 dark:border-white/10 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                <span>Cable Breakdown</span>
+                <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                  {report.summary.totalCableLengthM} m
+                </span>
+              </div>
+              {cableBreakdown.length === 0 ? (
+                <div className="py-2 text-center text-[11px] text-slate-400 dark:text-zinc-500">
+                  No cables yet
+                </div>
+              ) : (
+                <div className="space-y-1 max-h-48 overflow-y-auto">
+                  {cableBreakdown.map((item) => {
+                    const meters = Number((item.totalMm / 1000).toFixed(2));
+                    return (
+                      <div
+                        key={`${item.colorCode}-${item.gaugeMm2}`}
+                        className="flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15 dark:border-white/25"
+                            style={{ backgroundColor: item.hex }}
+                            title={item.colorCode}
+                          />
+                          <span className="font-mono font-semibold text-slate-700 dark:text-zinc-200">
+                            {item.gaugeMm2} mm²
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white shrink-0">
+                          {meters} m
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Sub-tab Switcher: [Components BOM] | [Wire List] */}
-        <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#171a21] p-0.5">
+        <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#141414] p-0.5">
           <button
             type="button"
             onClick={() => setSubTab("bom")}
@@ -381,7 +459,7 @@ export function BomPanelTab() {
               {report.components.map((c) => (
                 <div
                   key={c.key}
-                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2 shadow-2xs dark:shadow-none"
+                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2 shadow-2xs dark:shadow-none"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#0f172a] dark:text-slate-100">
@@ -408,7 +486,7 @@ export function BomPanelTab() {
               {report.dinRails.map((r) => (
                 <div
                   key={r.key}
-                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2 shadow-2xs dark:shadow-none"
+                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2 shadow-2xs dark:shadow-none"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#0f172a] dark:text-slate-100">
@@ -432,7 +510,7 @@ export function BomPanelTab() {
               {report.wireDucts.map((d) => (
                 <div
                   key={d.key}
-                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2 shadow-2xs dark:shadow-none"
+                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2 shadow-2xs dark:shadow-none"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#0f172a] dark:text-slate-100">
@@ -456,7 +534,7 @@ export function BomPanelTab() {
               {report.cadAssets.map((a) => (
                 <div
                   key={a.key}
-                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2 shadow-2xs dark:shadow-none"
+                  className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2 shadow-2xs dark:shadow-none"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#0f172a] dark:text-slate-100">
@@ -486,7 +564,7 @@ export function BomPanelTab() {
           report.wires.map((w) => (
             <div
               key={w.id}
-              className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-2 shadow-2xs dark:shadow-none"
+              className="rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-2 shadow-2xs dark:shadow-none"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -515,12 +593,12 @@ export function BomPanelTab() {
       </div>
 
       {/* Sticky Footer Export Actions */}
-      <div className="shrink-0 space-y-1.5 border-t border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0c0e14] p-3">
+      <div className="shrink-0 space-y-1.5 border-t border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0a0a0a] p-3">
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={handleDownloadBomCsv}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] dark:text-slate-200 transition-colors hover:bg-[#f1f5f9] dark:hover:bg-white/10"
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] dark:text-slate-200 transition-colors hover:bg-[#f1f5f9] dark:hover:bg-white/10"
           >
             <Download className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />
             Export BOM (.csv)
@@ -528,7 +606,7 @@ export function BomPanelTab() {
           <button
             type="button"
             onClick={handleDownloadWireCsv}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#171a21] px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] dark:text-slate-200 transition-colors hover:bg-[#f1f5f9] dark:hover:bg-white/10"
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#141414] px-2.5 py-1.5 text-[11px] font-semibold text-[#0f172a] dark:text-slate-200 transition-colors hover:bg-[#f1f5f9] dark:hover:bg-white/10"
           >
             <Download className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />
             Export Wire (.csv)

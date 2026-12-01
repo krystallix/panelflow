@@ -233,7 +233,7 @@ export function PanelViewport() {
 
   return (
     <div
-      className="relative h-full w-full bg-[#f8fafc] dark:bg-[#090b10] select-none"
+      className="relative h-full w-full bg-background select-none"
       onContextMenu={(e) => {
         e.preventDefault();
         if (meshContextHandledRef.current) {
@@ -255,7 +255,7 @@ export function PanelViewport() {
       >
         <color
           attach="background"
-          args={[theme === "light" ? "#f1f5f9" : "#090b10"]}
+          args={[theme === "light" ? "#f7f7f7" : "#070707"]}
         />
         <ambientLight intensity={theme === "light" ? 0.95 : 0.7} />
         <hemisphereLight
@@ -294,8 +294,8 @@ export function PanelViewport() {
         />
       </Canvas>
 
-      {/* Top-Left Floating Island Toolbar (RelayTest SubToolbar style) */}
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-[#11141c]/80 px-2.5 py-1.5 shadow-2xl shadow-slate-900/15 dark:shadow-black/60 backdrop-blur-md">
+      {/* Top-Left Floating Island Toolbar */}
+      <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-[#0f0f0f]/80 px-2.5 py-1.5 shadow-2xl shadow-slate-900/15 dark:shadow-black/60 backdrop-blur-md">
         {/* Undo / Redo */}
         <div className="flex items-center gap-0.5">
           <button
@@ -360,7 +360,7 @@ export function PanelViewport() {
       </div>
 
       {/* Bottom Left Status Pill */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#171a21]/95 px-3 py-1 font-sans text-[11px] tabular-nums text-[#0f172a] dark:text-slate-300 shadow-sm dark:shadow-lg backdrop-blur-xl">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#141414]/95 px-3 py-1 font-sans text-[11px] tabular-nums text-[#0f172a] dark:text-slate-300 shadow-sm dark:shadow-lg backdrop-blur-xl">
         <span>
           ENCLOSURE: {formatDim(enclosure.widthMm, displayUnit)} ×{" "}
           {formatDim(enclosure.heightMm, displayUnit)} ×{" "}
@@ -379,7 +379,7 @@ export function PanelViewport() {
       )}
 
       {/* Bottom Right Status Pill */}
-      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-2 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#171a21]/95 px-3 py-1 font-sans text-[11px] tabular-nums text-[#0f172a] dark:text-slate-300 shadow-sm dark:shadow-lg backdrop-blur-xl">
+      <div className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-2 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#141414]/95 px-3 py-1 font-sans text-[11px] tabular-nums text-[#0f172a] dark:text-slate-300 shadow-sm dark:shadow-lg backdrop-blur-xl">
         <span>Parts: {components.length + cadAssets.length}</span>
         <span className="text-[#cbd5e1] dark:text-white/20">|</span>
         <span>Wires: {wires.length}</span>

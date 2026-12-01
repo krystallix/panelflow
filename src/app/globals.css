@@ -1,22 +1,177 @@
-@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap");
+@import "@risewise/pine-ui/theme.css";
+@source "../../node_modules/@risewise/pine-ui/dist";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+  Pine UI / RelayFlow design system tokens
+  ----------------------------------------
+  Neutral ramp + type + radius + elevation. Light values live in @theme,
+  dark values override the same custom properties under html.dark so every
+  existing utility class becomes theme-aware without touching behaviour.
+*/
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+
+  /* Neutral ramp — light */
+  --color-slate-50: #f7f7f7;
+  --color-slate-100: #f0f0f0;
+  --color-slate-200: #e5e5e5;
+  --color-slate-300: #d4d4d4;
+  --color-slate-400: #a3a3a3;
+  --color-slate-500: #737373;
+  --color-slate-600: #5a5a5a;
+  --color-slate-700: #3d3d3d;
+  --color-slate-800: #262626;
+  --color-slate-900: #0f0f0f;
+  --color-slate-950: #0a0a0a;
+
+  --color-zinc-50: #f7f7f7;
+  --color-zinc-100: #f0f0f0;
+  --color-zinc-200: #e5e5e5;
+  --color-zinc-300: #c9c9c9;
+  --color-zinc-400: #6b6b6b;
+  --color-zinc-500: #7a7a7a;
+  --color-zinc-600: #5c5c5c;
+  --color-zinc-700: #3d3d3d;
+  --color-zinc-800: #262626;
+  --color-zinc-900: #141414;
+  --color-zinc-950: #0a0a0a;
+
+  --color-neutral-50: #f7f7f7;
+  --color-neutral-100: #f0f0f0;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #5a5a5a;
+  --color-neutral-700: #3d3d3d;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #141414;
+  --color-neutral-950: #0a0a0a;
+
+  /* Radius scale — xs 3 / sm 5 / md 7 / lg 9 / xl 12 */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
+
+  /* Elevation — quiet, dark, no glow */
+  --shadow-2xs: 0 1px 1px rgb(9 9 11 / 0.04);
+  --shadow-xs: 0 1px 2px rgb(9 9 11 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(9 9 11 / 0.07), 0 1px 2px rgb(9 9 11 / 0.04);
+  --shadow-md: 0 4px 10px rgb(9 9 11 / 0.08), 0 1px 2px rgb(9 9 11 / 0.05);
+  --shadow-lg: 0 8px 22px rgb(9 9 11 / 0.1);
+  --shadow-xl: 0 12px 32px rgb(9 9 11 / 0.14);
+  --shadow-2xl: 0 18px 48px rgb(9 9 11 / 0.18);
+}
 
 :root {
-  color-scheme: dark;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-raised: #f7f7f7;
+  --hairline: #e5e5e5;
+  --hairline-soft: #f0f0f0;
+  --fg: #0f0f0f;
+  --grid-minor: #efefef;
+  --grid-major: #e2e2e2;
+  --color-scheme: light;
 }
 
-:root.light {
-  color-scheme: light;
+html.dark {
+  /* Neutral ramp — dark */
+  --color-slate-50: #0f0f0f;
+  --color-slate-100: #171717;
+  --color-slate-200: #262626;
+  --color-slate-300: #383838;
+  --color-slate-400: #6e6e6e;
+  --color-slate-500: #8c8c8c;
+  --color-slate-600: #a1a1a1;
+  --color-slate-700: #c7c7c7;
+  --color-slate-800: #e5e5e5;
+  --color-slate-900: #f5f5f5;
+  --color-slate-950: #fafafa;
+
+  --color-zinc-50: #0f0f0f;
+  --color-zinc-100: #1a1a1a;
+  --color-zinc-200: #e5e5e5;
+  --color-zinc-300: #c7c7c7;
+  --color-zinc-400: #8c8c8c;
+  --color-zinc-500: #7a7a7a;
+  --color-zinc-600: #595959;
+  --color-zinc-700: #3d3d3d;
+  --color-zinc-800: #262626;
+  --color-zinc-900: #141414;
+  --color-zinc-950: #0a0a0a;
+
+  --canvas: #070707;
+  --surface: #0f0f0f;
+  --surface-raised: #111111;
+  --hairline: #1f1f1f;
+  --hairline-soft: #171717;
+  --fg: #f5f5f5;
+  --grid-minor: #181818;
+  --grid-major: #262626;
+  --color-scheme: dark;
 }
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  overflow: hidden;
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv05" 1, "ss01" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: var(--canvas);
+    color: var(--fg);
+  }
+
+  html.light,
+  html.light body,
+  html:not(.dark),
+  html:not(.dark) body {
+    background-color: var(--canvas);
+    color: var(--fg);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+}
+
+/* Pine eyebrow: mono, uppercase, wide tracking — used for section labels */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Hairline surface used by the app chrome */
+@utility chrome {
+  background-color: var(--surface);
+  border-color: var(--hairline);
 }
 
 .tabular-nums {
@@ -31,25 +186,21 @@ body {
   scrollbar-width: none;
 }
 
-/* Subtle CAD scrollbars */
+/* Custom smooth scrollbars for palette and menus */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: color-mix(in oklab, var(--fg) 18%, transparent);
+  border-radius: 9999px;
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: #252932;
-}
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #343842;
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--fg) 32%, transparent);
 }

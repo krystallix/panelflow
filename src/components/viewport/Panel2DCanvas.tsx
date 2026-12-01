@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
+  ChevronsLeftRight,
   Circle,
   Grid,
   Hand,
@@ -38,6 +39,7 @@ import { MATERIAL_PRESETS } from "@/types/panel";
 import {
   buildAlignmentTargetBoxes,
   computeAlignmentGuides,
+  computePanelDynamicMeasures,
   type AlignmentGuideLine,
   type AlignmentTargetBox,
 } from "@/lib/alignment-guides";
@@ -966,7 +968,6 @@ export function Panel2DCanvas() {
   const components = usePanelStore((s) => s.components);
   const cadAssets = usePanelStore((s) => s.cadAssets);
   const wires = usePanelStore((s) => s.wires);
-  const titleBlock = usePanelStore((s) => s.titleBlock);
   const gridSnapMm = usePanelStore((s) => s.gridSnapMm);
   const selected = usePanelStore((s) => s.selected);
   const selectedIds = usePanelStore((s) => s.selectedIds);
@@ -1030,6 +1031,7 @@ export function Panel2DCanvas() {
   const [spacePressed, setSpacePressed] = useState(false);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuideLine[]>([]);
+  const [showDynamicMeasure, setShowDynamicMeasure] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -1473,24 +1475,43 @@ export function Panel2DCanvas() {
     [pan, zoom]
   );
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
+  const panZoomRef = useRef({ pan, zoom });
+  useEffect(() => {
+    panZoomRef.current = { pan, zoom };
+  }, [pan, zoom]);
+
+  useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
+    const onNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const { pan: curPan, zoom: curZoom } = panZoomRef.current;
 
-    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-    const nextZoom = Math.max(0.2, Math.min(8, zoom * factor));
-    const scaleRatio = nextZoom / zoom;
+      if (e.ctrlKey || e.metaKey) {
+        const rect = el.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        const nextZoom = Math.max(0.2, Math.min(8, curZoom * factor));
+        const scaleRatio = nextZoom / curZoom;
 
-    setPan({
-      x: sx - (sx - pan.x) * scaleRatio,
-      y: sy - (sy - pan.y) * scaleRatio,
-    });
-    setZoom(nextZoom);
-  };
+        setPan({
+          x: sx - (sx - curPan.x) * scaleRatio,
+          y: sy - (sy - curPan.y) * scaleRatio,
+        });
+        setZoom(nextZoom);
+      } else {
+        const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+        const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+        setPan({
+          x: curPan.x - dx,
+          y: curPan.y - dy,
+        });
+      }
+    };
+    el.addEventListener("wheel", onNativeWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onNativeWheel);
+  }, []);
 
   const handleContainerPointerDownCapture = (e: React.PointerEvent) => {
     activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2319,6 +2340,28 @@ export function Panel2DCanvas() {
     [selected, selectedIds, components, cadAssets, rails, ducts, plateW, plateH]
   );
 
+  // Dynamic horizontal (duct & component) + 3-column left vertical dimensions (no selection needed)
+  const panelDynamicMeasures = useMemo(() => {
+    if (!showDynamicMeasure) return null;
+    const allTargets = buildAlignmentTargetBoxes(
+      components,
+      cadAssets,
+      rails,
+      ducts,
+      new Set()
+    );
+    return computePanelDynamicMeasures(
+      allTargets,
+      {
+        left: -plateW / 2,
+        right: plateW / 2,
+        bottom: -plateH / 2,
+        top: plateH / 2,
+      },
+      1
+    );
+  }, [showDynamicMeasure, components, cadAssets, rails, ducts, plateW, plateH]);
+
   const cursorPlate = cursorWorld
     ? {
         xMm: worldToPlateX(cursorWorld.xMm, plateW),
@@ -2328,16 +2371,10 @@ export function Panel2DCanvas() {
       }
     : null;
 
-  // Title block geometry (bottom-right of sheet)
-  const tbW = 264;
-  const tbH = 44;
-  const tbX = sheetW / 2 - 12 - tbW;
-  const tbY = sheetH / 2 - 12 - tbH;
-
   return (
     <div
       ref={containerRef}
-      className={`relative h-full w-full overflow-hidden bg-white dark:bg-[#090b10] select-none touch-none transition-shadow ${
+      className={`relative h-full w-full overflow-hidden bg-white dark:bg-[#070707] select-none touch-none transition-shadow ${
         isLibraryDragOver ? "ring-2 ring-inset ring-sky-500/50" : ""
       }`}
       onDragOver={(e) => {
@@ -2377,7 +2414,6 @@ export function Panel2DCanvas() {
           // Ignore malformed drag payload
         }
       }}
-      onWheel={handleWheel}
       onPointerDownCapture={handleContainerPointerDownCapture}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -2402,7 +2438,7 @@ export function Panel2DCanvas() {
       }}
     >
       {/* Top Engineering Ruler (Plate Top-Left Origin: 0 -> plateW) */}
-      <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 h-6 overflow-hidden border-b border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#0c0e14]/90 font-sans text-[9px] text-[#64748b] dark:text-slate-400 backdrop-blur-md">
+      <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 h-6 overflow-hidden border-b border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#0a0a0a]/90 font-sans text-[9px] text-[#64748b] dark:text-slate-400 backdrop-blur-md">
         {/* Dimmed out-of-plate zones */}
         {plateLeftRulerPx > 0 && (
           <div
@@ -2493,7 +2529,7 @@ export function Panel2DCanvas() {
       </div>
 
       {/* Left Engineering Ruler (Plate Top-Left Origin: 0 -> plateH downward) */}
-      <div className="pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-6 overflow-hidden border-r border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#0c0e14]/90 font-sans text-[9px] text-[#64748b] dark:text-slate-400 backdrop-blur-md">
+      <div className="pointer-events-none absolute top-0 bottom-0 left-0 z-20 w-6 overflow-hidden border-r border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#0a0a0a]/90 font-sans text-[9px] text-[#64748b] dark:text-slate-400 backdrop-blur-md">
         {/* Dimmed out-of-plate zones */}
         {plateTopRulerPx > 0 && (
           <div
@@ -2584,14 +2620,14 @@ export function Panel2DCanvas() {
       </div>
 
       {/* Corner Origin Badge */}
-      <div className="pointer-events-none absolute top-0 left-0 z-30 flex h-6 w-6 items-center justify-center border-r border-b border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#111318] font-sans text-[8px] font-bold text-[#0f172a] dark:text-slate-300">
+      <div className="pointer-events-none absolute top-0 left-0 z-30 flex h-6 w-6 items-center justify-center border-r border-b border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0f0f0f] font-sans text-[8px] font-bold text-[#0f172a] dark:text-slate-300">
         mm
       </div>
 
       {/* Top-Left Vertical Floating Island Toolbar + Contextual Sub-Bar */}
       <div className="absolute top-8 sm:top-9 left-8 sm:left-9 z-30 flex items-start gap-2 select-none">
         {/* Vertical Floating Toolbar */}
-        <div className="flex flex-col items-center gap-1 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-[#11141c]/80 px-1.5 py-2 shadow-2xl shadow-slate-900/15 dark:shadow-black/60 backdrop-blur-md">
+        <div className="flex flex-col items-center gap-1 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-[#0f0f0f]/80 px-1.5 py-2 shadow-2xl shadow-slate-900/15 dark:shadow-black/60 backdrop-blur-md">
           {/* Tools: Select, Measure, Draw, Pan (Icon-only + Right Tooltip) */}
           <div className="flex flex-col items-center gap-0.5">
             {(
@@ -2619,7 +2655,7 @@ export function Panel2DCanvas() {
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15"
+                    className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
                   >
                     {label}
                   </span>
@@ -2645,7 +2681,7 @@ export function Panel2DCanvas() {
               </button>
               <span
                 role="tooltip"
-                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15"
+                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
               >
                 Undo (Ctrl+Z)
               </span>
@@ -2662,7 +2698,7 @@ export function Panel2DCanvas() {
               </button>
               <span
                 role="tooltip"
-                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15"
+                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
               >
                 Redo (Ctrl+Y)
               </span>
@@ -2689,14 +2725,14 @@ export function Panel2DCanvas() {
             {!gridPopoverOpen && (
               <span
                 role="tooltip"
-                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15"
+                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
               >
                 Grid Snap ({gridSnapMm}mm)
               </span>
             )}
 
             {gridPopoverOpen && (
-              <div className="absolute left-full top-0 ml-2.5 z-50 w-32 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#161a23] p-1.5 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute left-full top-0 ml-2.5 z-50 w-32 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#141414] p-1.5 shadow-2xl animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-2 py-1 mb-1 text-[11px] font-semibold text-slate-700 dark:text-zinc-200 border-b border-slate-200 dark:border-white/10">
                   Grid Snap
                 </div>
@@ -2736,11 +2772,11 @@ export function Panel2DCanvas() {
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/10"
               }`}
             >
-              <Tag className="h-4 w-4" />
+              <Hash className="h-4 w-4" />
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15"
+              className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
             >
               Pin Labels: {showPinLabels ? "All Visible" : "Smart Auto"}
             </span>
@@ -2762,9 +2798,31 @@ export function Panel2DCanvas() {
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15"
+              className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
             >
               Auto Wire Duct: {autoRouteDuctsEnabled ? "ON" : "OFF"}
+            </span>
+          </div>
+
+          {/* Toggle Show/Hide Dynamic Inter-Component Measure */}
+          <div className="relative group/tip">
+            <button
+              type="button"
+              aria-label={showDynamicMeasure ? "Dynamic Measure: ON" : "Dynamic Measure: OFF"}
+              onClick={() => setShowDynamicMeasure((v) => !v)}
+              className={`p-1.5 rounded-lg transition-all flex items-center justify-center cursor-pointer ${
+                showDynamicMeasure
+                  ? "bg-slate-900 text-white dark:bg-white dark:text-black shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/10"
+              }`}
+            >
+              <ChevronsLeftRight className="h-4 w-4" />
+            </button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15"
+            >
+              Dynamic Measure: {showDynamicMeasure ? "ON" : "OFF"}
             </span>
           </div>
         </div>
@@ -2783,7 +2841,7 @@ export function Panel2DCanvas() {
           if (!showBar) return null;
 
           return (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/90 dark:bg-[#11141c]/85 px-2.5 py-1.5 shadow-2xl shadow-slate-900/15 dark:shadow-black/60 backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/90 dark:bg-[#0f0f0f]/85 px-2.5 py-1.5 shadow-2xl shadow-slate-900/15 dark:shadow-black/60 backdrop-blur-md">
 
         {/* Wire Options while Quick-Wiring from Pin */}
         {showWireControls && (
@@ -2817,7 +2875,7 @@ export function Panel2DCanvas() {
               aria-label="Wire Gauge (mm²)"
               value={activeWireGauge}
               onChange={(e) => setActiveWireGauge(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-white/15 bg-[#f8fafc] dark:bg-[#0c0e14] px-2 py-0.5 font-mono text-[10px] font-medium text-[#0f172a] dark:text-slate-200 outline-none cursor-pointer"
+              className="rounded-lg border border-slate-200 dark:border-white/15 bg-[#f8fafc] dark:bg-[#0a0a0a] px-2 py-0.5 font-mono text-[10px] font-medium text-[#0f172a] dark:text-slate-200 outline-none cursor-pointer"
             >
               {WIRE_GAUGES.map((g) => (
                 <option key={g} value={g}>
@@ -2833,14 +2891,14 @@ export function Panel2DCanvas() {
               className={`flex items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-[10px] transition-all cursor-pointer ${
                 autoRouteDuctsEnabled && ducts.length > 0
                   ? "border-sky-500/60 bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold"
-                  : "border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0c0e14] text-[#64748b] dark:text-slate-400"
+                  : "border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0a0a0a] text-[#64748b] dark:text-slate-400"
               }`}
             >
               <span>{autoRouteDuctsEnabled && ducts.length > 0 ? "Duct Route: ON" : "Duct Route: OFF"}</span>
             </button>
 
             <span className="font-sans text-[10px] font-semibold text-sky-600 dark:text-sky-400 animate-pulse">
-              Klik/lepas di pin tujuan...
+              Click target pin or double-click canvas...
             </span>
           </div>
         )}
@@ -2869,7 +2927,7 @@ export function Panel2DCanvas() {
                 className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-sans text-[10px] transition-all ${
                   drawShapeMode === "rectangle"
                     ? "border-amber-500 bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold"
-                    : "border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0c0e14] text-[#64748b] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-200"
+                    : "border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0a0a0a] text-[#64748b] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-200"
                 }`}
               >
                 <Square className="h-3 w-3" />
@@ -2881,7 +2939,7 @@ export function Panel2DCanvas() {
                 className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-sans text-[10px] transition-all ${
                   drawShapeMode === "circle"
                     ? "border-amber-500 bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold"
-                    : "border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0c0e14] text-[#64748b] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-200"
+                    : "border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0a0a0a] text-[#64748b] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-200"
                 }`}
               >
                 <Circle className="h-3 w-3" />
@@ -2917,63 +2975,19 @@ export function Panel2DCanvas() {
         visible={Boolean(!dragState && selectionTopCenter)}
       />
 
-      {/* Bottom Floating Status Pills (Senada RelayFlow) */}
-      {/* Bottom Left / Center: Cursor & Snap Coordinates + Zoom Controls */}
-      <div className="absolute bottom-2 sm:bottom-3 left-7 sm:left-9 z-20 flex max-w-[calc(100vw-3.5rem)] flex-wrap items-center gap-1.5 sm:gap-2">
-        <div className="hidden sm:inline-flex rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#171a21]/95 px-3 py-1 font-sans text-[11px] tabular-nums text-[#0f172a] dark:text-slate-300 shadow-sm dark:shadow-xl backdrop-blur-xl">
-          {cursorPlate
-            ? `X: ${Math.round(cursorPlate.xMm)}mm | Y: ${Math.round(
-                cursorPlate.yMm
-              )}mm | Snap: ${gridSnapMm}mm`
-            : `Snap: ${gridSnapMm}mm`}
-        </div>
-
-        <div className="flex items-center gap-0.5 sm:gap-1 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#171a21]/95 p-0.5 shadow-sm dark:shadow-xl backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.2, z / 1.2))}
-            className="rounded-full p-1 text-[#64748b] dark:text-slate-400 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white transition-colors"
-            title="Zoom Out"
-          >
-            <ZoomOut className="h-3.5 w-3.5" />
-          </button>
-          <span className="min-w-[36px] sm:min-w-[42px] text-center font-sans text-[10px] sm:text-[11px] font-medium tabular-nums text-[#0f172a] dark:text-slate-200">
-            {Math.round(zoom * 100)}%
+      {/* Compact Measure Legend Pill (Top-Right, only while Dynamic Measure is active) */}
+      {showDynamicMeasure && (
+        <div className="pointer-events-none absolute top-8 sm:top-9 right-3 sm:right-4 z-20 hidden sm:flex items-center gap-3 rounded-xl border border-border bg-surface/92 px-3 py-1.5 text-[10.5px] font-mono text-muted-foreground shadow-raised backdrop-blur-md">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-rose-500" />
+            <span>Antar Part</span>
           </span>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(8, z * 1.2))}
-            className="rounded-full p-1 text-[#64748b] dark:text-slate-400 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white transition-colors"
-            title="Zoom In"
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={fitToView}
-            className="flex items-center gap-1 rounded-full px-1.5 sm:px-2 py-0.5 font-sans text-[10px] text-[#64748b] dark:text-slate-400 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white transition-colors"
-            title="Fit Sheet to View"
-          >
-            <Maximize2 className="h-3 w-3" />
-            <span className="hidden sm:inline">Fit</span>
-          </button>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            <span>Atas → Tengah (⌖)</span>
+          </span>
         </div>
-      </div>
-
-      {/* Bottom Right: Parts & Wires Count & Collisions Pill */}
-      <div className="pointer-events-none absolute right-2 sm:right-4 bottom-2 sm:bottom-3 z-20 flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white/95 dark:bg-[#171a21]/95 px-2.5 sm:px-3 py-1 font-sans text-[10px] sm:text-[11px] text-[#0f172a] dark:text-slate-300 shadow-sm dark:shadow-xl backdrop-blur-xl">
-        <span>Parts: {components.length + cadAssets.length}</span>
-        <span className="text-[#cbd5e1] dark:text-white/20">|</span>
-        <span>Wires: {wires.length}</span>
-        {collisionReport.overlappingIds.size > 0 && (
-          <>
-            <span className="text-[#cbd5e1] dark:text-white/20">|</span>
-            <span className="text-rose-600 dark:text-rose-400 font-semibold">
-              {collisionReport.overlapPairs.length} <span className="hidden sm:inline">Overlaps</span><span className="sm:hidden">Ovl</span>
-            </span>
-          </>
-        )}
-      </div>
+      )}
 
       {/* Main Interactive SVG Canvas */}
       <svg
@@ -3040,7 +3054,7 @@ export function Panel2DCanvas() {
               y={-sheetH / 2}
               width={sheetW}
               height={sheetH}
-              fill={theme === "light" ? "#ffffff" : "#090b10"}
+              fill={theme === "light" ? "#ffffff" : "#070707"}
               stroke={theme === "light" ? "#e2e8f0" : "#1a1e27"}
               strokeWidth={1.2}
               filter={
@@ -3550,7 +3564,8 @@ export function Panel2DCanvas() {
             })}
           </g>
 
-          {/* Wires / Netlist Layer (Memoized) */}
+          {/* Wires / Netlist Layer (hidden automatically while Dynamic Measure is active) */}
+          {!showDynamicMeasure && (
           <WiresLayer2D
             wires={wires}
             components={components}
@@ -3595,6 +3610,7 @@ export function Panel2DCanvas() {
             }
             onOpenContextMenu={(x, y, target) => setContextMenu({ x, y, target })}
           />
+          )}
 
           {/* Measuring Dimension Overlay */}
           {measureStart && (measureEnd || measureHover) && (() => {
@@ -3719,6 +3735,239 @@ export function Panel2DCanvas() {
             </g>
           )}
 
+          {/* Dynamic Inter-Component & Duct Measurements (Horizontal + Left 3-Column Vertical) */}
+          {showDynamicMeasure && panelDynamicMeasures && (() => {
+            const fontSize = 9.5 / zoom;
+            const padX = 4 / zoom;
+            const badgeH = 14 / zoom;
+            const tickHalf = 3.5 / zoom;
+            const sw = 1.2 / zoom;
+            const extSw = 0.7 / zoom;
+
+            const plateLeft = -plateW / 2;
+            const plateRight = plateW / 2;
+            const plateTopSvg = -plateH / 2;
+            const plateBottomSvg = plateH / 2;
+            // 2 staggered vertical dimension columns to the left of the mounting plate
+            const col1X = plateLeft - 24 / zoom; // 1: Inter-component/duct gaps & plate margins
+            const col3X = plateLeft - 72 / zoom; // 2: Top edge to component centers
+
+            const renderBadge = (
+              cx: number,
+              cy: number,
+              text: string,
+              bg: string
+            ) => {
+              const badgeW = text.length * (5.6 / zoom) + padX * 2;
+              return (
+                <>
+                  <rect
+                    x={cx - badgeW / 2}
+                    y={cy - badgeH / 2}
+                    width={badgeW}
+                    height={badgeH}
+                    rx={3 / zoom}
+                    fill={bg}
+                  />
+                  <text
+                    x={cx}
+                    y={cy + fontSize * 0.34}
+                    fontSize={fontSize}
+                    fontFamily="JetBrains Mono, ui-monospace, monospace"
+                    fontWeight={600}
+                    fill="#ffffff"
+                    textAnchor="middle"
+                  >
+                    {text}
+                  </text>
+                </>
+              );
+            };
+
+            const { horizontal, verticalLeft } = panelDynamicMeasures;
+
+            return (
+              <g className="pointer-events-none">
+                {/* Mounting Plate Vertical Centerline Guide (Symmetry Reference) */}
+                <line
+                  x1={0}
+                  y1={plateTopSvg - 6 / zoom}
+                  x2={0}
+                  y2={plateBottomSvg + 6 / zoom}
+                  stroke={theme === "light" ? "#94a3b8" : "#52525b"}
+                  strokeWidth={extSw}
+                  strokeDasharray={`${8 / zoom},${3 / zoom},${2 / zoom},${3 / zoom}`}
+                  strokeOpacity={0.55}
+                />
+
+                {/* Horizontal Gaps (Component/Duct-to-Component/Duct only) */}
+                {horizontal
+                  .filter((m) => m.targetKind !== "plate")
+                  .map((m, idx) => {
+                  const y = -m.axisCoord;
+                  const midX = (m.start + m.end) / 2;
+                  const labelText = formatDim(m.distanceMm, displayUnit, 1);
+                  return (
+                    <g key={`dyn-dist-h-${idx}`}>
+                      <line
+                        x1={m.start}
+                        y1={y}
+                        x2={m.end}
+                        y2={y}
+                        stroke="#f43f5e"
+                        strokeWidth={sw}
+                        strokeOpacity={0.95}
+                      />
+                      <line
+                        x1={m.start}
+                        y1={y - tickHalf}
+                        x2={m.start}
+                        y2={y + tickHalf}
+                        stroke="#f43f5e"
+                        strokeWidth={sw}
+                      />
+                      <line
+                        x1={m.end}
+                        y1={y - tickHalf}
+                        x2={m.end}
+                        y2={y + tickHalf}
+                        stroke="#f43f5e"
+                        strokeWidth={sw}
+                      />
+                      {renderBadge(midX, y, labelText, "#f43f5e")}
+                    </g>
+                  );
+                })}
+
+                {/* Vertical Column 1 (Left): Inter-Component/Duct Gaps only */}
+                {verticalLeft.interItemGaps
+                  .filter((g) => !g.isPlateMargin)
+                  .map((g, idx) => {
+                  const y1 = -g.fromY;
+                  const y2 = -g.toY;
+                  const midY = (y1 + y2) / 2;
+                  const labelText = formatDim(g.distanceMm, displayUnit, 1);
+                  return (
+                    <g key={`dyn-v-gap-${idx}`}>
+                      <line
+                        x1={col1X - tickHalf}
+                        y1={y1}
+                        x2={g.upperLeftX}
+                        y2={y1}
+                        stroke="#f43f5e"
+                        strokeWidth={extSw}
+                        strokeDasharray={`${3 / zoom},${2.5 / zoom}`}
+                        strokeOpacity={0.45}
+                      />
+                      <line
+                        x1={col1X - tickHalf}
+                        y1={y2}
+                        x2={g.lowerLeftX}
+                        y2={y2}
+                        stroke="#f43f5e"
+                        strokeWidth={extSw}
+                        strokeDasharray={`${3 / zoom},${2.5 / zoom}`}
+                        strokeOpacity={0.45}
+                      />
+                      <line
+                        x1={col1X}
+                        y1={y1}
+                        x2={col1X}
+                        y2={y2}
+                        stroke="#f43f5e"
+                        strokeWidth={sw}
+                        strokeOpacity={0.95}
+                      />
+                      <line
+                        x1={col1X - tickHalf}
+                        y1={y1}
+                        x2={col1X + tickHalf}
+                        y2={y1}
+                        stroke="#f43f5e"
+                        strokeWidth={sw}
+                      />
+                      <line
+                        x1={col1X - tickHalf}
+                        y1={y2}
+                        x2={col1X + tickHalf}
+                        y2={y2}
+                        stroke="#f43f5e"
+                        strokeWidth={sw}
+                      />
+                      {renderBadge(col1X, midY, labelText, "#f43f5e")}
+                    </g>
+                  );
+                })}
+
+                {/* Vertical Column 2 (Left): Top Edge Datum to Component/Duct Centerlines */}
+                {verticalLeft.topToCenters.length > 0 && (() => {
+                  const deepestCenterSvg = Math.max(
+                    ...verticalLeft.topToCenters.map((c) => -c.centerY)
+                  );
+                  return (
+                    <g key="dyn-v-top-centers">
+                      {/* Top datum reference extension line */}
+                      <line
+                        x1={col3X - tickHalf}
+                        y1={plateTopSvg}
+                        x2={plateLeft}
+                        y2={plateTopSvg}
+                        stroke="#f59e0b"
+                        strokeWidth={extSw}
+                        strokeDasharray={`${3 / zoom},${2.5 / zoom}`}
+                        strokeOpacity={0.6}
+                      />
+                      <line
+                        x1={col3X - tickHalf}
+                        y1={plateTopSvg}
+                        x2={col3X + tickHalf}
+                        y2={plateTopSvg}
+                        stroke="#f59e0b"
+                        strokeWidth={sw}
+                      />
+                      {/* Continuous datum spine from plate top down to lowest row center */}
+                      <line
+                        x1={col3X}
+                        y1={plateTopSvg}
+                        x2={col3X}
+                        y2={deepestCenterSvg}
+                        stroke="#f59e0b"
+                        strokeWidth={sw}
+                        strokeOpacity={0.95}
+                      />
+                      {verticalLeft.topToCenters.map((c, idx) => {
+                        const cy = -c.centerY;
+                        const labelText = `⌖ ${formatDim(c.distanceMm, displayUnit, 1)}`;
+                        return (
+                          <g key={`dyn-v-center-${idx}`}>
+                            {/* Full-row centerline guide across the mounting plate for easy rail/duct alignment */}
+                            <line
+                              x1={col3X}
+                              y1={cy}
+                              x2={plateRight}
+                              y2={cy}
+                              stroke="#f59e0b"
+                              strokeWidth={extSw}
+                              strokeDasharray={`${6 / zoom},${2.5 / zoom},${1.5 / zoom},${2.5 / zoom}`}
+                              strokeOpacity={0.35}
+                            />
+                            <circle
+                              cx={col3X}
+                              cy={cy}
+                              r={2.2 / zoom}
+                              fill="#f59e0b"
+                            />
+                            {renderBadge(col3X, cy, labelText, "#d97706")}
+                          </g>
+                        );
+                      })}
+                    </g>
+                  );
+                })()}
+              </g>
+            );
+          })()}
+
           {/* Live Drawing Preview Overlay (Busbar / Custom Component) */}
           {dragState?.type === "draw" && (() => {
             const sx = Math.min(dragState.startWorldXMm, dragState.currentWorldXMm);
@@ -3804,142 +4053,6 @@ export function Panel2DCanvas() {
               />
             );
           })()}
-
-          {/* ISO/IEC Title Block (Plot Frame) */}
-          <g>
-            <rect
-              x={tbX}
-              y={tbY}
-              width={tbW}
-              height={tbH}
-              fill={theme === "light" ? "#f8fafc" : "#0c0e14"}
-              stroke={theme === "light" ? "#cbd5e1" : "#252932"}
-              strokeWidth={0.9}
-            />
-            <line
-              x1={tbX}
-              y1={tbY + 15}
-              x2={tbX + tbW}
-              y2={tbY + 15}
-              stroke={theme === "light" ? "#cbd5e1" : "#252932"}
-              strokeWidth={0.5}
-            />
-            <line
-              x1={tbX}
-              y1={tbY + 30}
-              x2={tbX + tbW}
-              y2={tbY + 30}
-              stroke={theme === "light" ? "#cbd5e1" : "#252932"}
-              strokeWidth={0.5}
-            />
-            <line
-              x1={tbX + 158}
-              y1={tbY}
-              x2={tbX + 158}
-              y2={tbY + tbH}
-              stroke={theme === "light" ? "#cbd5e1" : "#252932"}
-              strokeWidth={0.5}
-            />
-            <line
-              x1={tbX + 214}
-              y1={tbY + 15}
-              x2={tbX + 214}
-              y2={tbY + tbH}
-              stroke={theme === "light" ? "#cbd5e1" : "#252932"}
-              strokeWidth={0.5}
-            />
-            <defs>
-              <clipPath id="tb-project-clip">
-                <rect x={tbX + 2} y={tbY + 1} width={153} height={13} />
-              </clipPath>
-              <clipPath id="tb-drawer-clip">
-                <rect x={tbX + 2} y={tbY + 16} width={153} height={13} />
-              </clipPath>
-            </defs>
-            <text
-              x={tbX + 5}
-              y={tbY + 10}
-              fontSize={5.5}
-              fontFamily="sans-serif"
-              fontWeight="bold"
-              clipPath="url(#tb-project-clip)"
-              fill={theme === "light" ? "#0f172a" : "#f1f5f9"}
-            >
-              PROJECT:{" "}
-              {titleBlock.projectName.length > 34
-                ? `${titleBlock.projectName.slice(0, 32)}…`
-                : titleBlock.projectName}
-            </text>
-            <text
-              x={tbX + 5}
-              y={tbY + 24}
-              fontSize={5.5}
-              fontFamily="sans-serif"
-              clipPath="url(#tb-drawer-clip)"
-              fill={theme === "light" ? "#475569" : "#94a3b8"}
-            >
-              DRAWER:{" "}
-              {titleBlock.drawer.length > 34
-                ? `${titleBlock.drawer.slice(0, 32)}…`
-                : titleBlock.drawer}
-            </text>
-            <text
-              x={tbX + 5}
-              y={tbY + 39}
-              fontSize={5}
-              fontFamily="sans-serif"
-              fill="#64748b"
-            >
-              PANELFLOW 2D MOUNTING LAYOUT (.PFLOW)
-            </text>
-            <text
-              x={tbX + 163}
-              y={tbY + 10}
-              fontSize={5.5}
-              fontFamily="sans-serif"
-              fill={theme === "light" ? "#475569" : "#94a3b8"}
-            >
-              DATE: {titleBlock.date}
-            </text>
-            <text
-              x={tbX + 163}
-              y={tbY + 24}
-              fontSize={5.5}
-              fontFamily="sans-serif"
-              fill={theme === "light" ? "#475569" : "#94a3b8"}
-            >
-              SCALE: {titleBlock.scale}
-            </text>
-            <text
-              x={tbX + 163}
-              y={tbY + 39}
-              fontSize={5.5}
-              fontFamily="sans-serif"
-              fill={theme === "light" ? "#475569" : "#94a3b8"}
-            >
-              REV: {titleBlock.rev}
-            </text>
-            <text
-              x={tbX + 219}
-              y={tbY + 24}
-              fontSize={5.5}
-              fontFamily="sans-serif"
-              fontWeight="bold"
-              fill={theme === "light" ? "#334155" : "#cbd5e1"}
-            >
-              SHEET:
-            </text>
-            <text
-              x={tbX + 219}
-              y={tbY + 39}
-              fontSize={6.5}
-              fontFamily="monospace"
-              fontWeight="bold"
-              fill={theme === "light" ? "#0f172a" : "#ffffff"}
-            >
-              {titleBlock.sheetNo}
-            </text>
-          </g>
         </g>
       </svg>
 
@@ -3973,7 +4086,7 @@ export function Panel2DCanvas() {
             onClick={handleSave}
           >
             <div
-              className="absolute z-50 flex items-center gap-1 rounded-lg border border-amber-500/60 bg-white/95 dark:bg-[#111318]/95 px-2 py-1 shadow-2xl backdrop-blur-md"
+              className="absolute z-50 flex items-center gap-1 rounded-lg border border-amber-500/60 bg-white/95 dark:bg-[#0f0f0f]/95 px-2 py-1 shadow-2xl backdrop-blur-md"
               style={{
                 left: `${sx}px`,
                 top: `${sy - 38}px`,

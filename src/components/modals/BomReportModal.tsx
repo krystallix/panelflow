@@ -299,7 +299,7 @@ export function BomReportModal({ onClose }: BomReportModalProps) {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-6 py-4 border-b border-[#e2e8f0] dark:border-white/10 bg-[#fbfcfd] dark:bg-[#11141c]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-6 py-4 border-b border-[#e2e8f0] dark:border-white/10 bg-[#fbfcfd] dark:bg-[#0f0f0f]">
           <div className="rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171b26] p-3 shadow-xs">
             <span className="block font-sans text-[10px] font-bold uppercase tracking-wider text-[#64748b] dark:text-slate-400">
               Total Components

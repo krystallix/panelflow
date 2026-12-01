@@ -139,11 +139,11 @@ export function RightInspector() {
   }, [doorCutoutSpec]);
 
   const inputClass =
-    "w-full rounded-md border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0d111a] px-2.5 py-1.5 font-sans text-xs tabular-nums text-zinc-900 dark:text-slate-100 shadow-xs focus:border-zinc-950 dark:focus:border-white/30 focus:outline-none transition-colors";
+    "w-full rounded-md border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0f0f0f] px-2.5 py-1.5 font-sans text-xs tabular-nums text-zinc-900 dark:text-slate-100 shadow-xs focus:border-zinc-950 dark:focus:border-white/30 focus:outline-none transition-colors";
   const cardClass =
-    "rounded-xl border border-zinc-200/80 dark:border-white/10 bg-white dark:bg-[#171a21] p-3.5 shadow-xs dark:shadow-none";
+    "rounded-xl border border-zinc-200/80 dark:border-white/10 bg-white dark:bg-[#141414] p-3.5 shadow-xs dark:shadow-none";
   const subBoxClass =
-    "rounded-lg border border-zinc-200/70 dark:border-white/10 bg-zinc-50 dark:bg-[#0d111a]";
+    "rounded-lg border border-zinc-200/70 dark:border-white/10 bg-zinc-50 dark:bg-[#0f0f0f]";
 
   return (
     <SideSheet
@@ -169,7 +169,7 @@ export function RightInspector() {
             onClick={() => setRightPanelTab("inspector")}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
               rightPanelTab === "inspector"
-                ? "bg-white dark:bg-[#222733] text-zinc-900 dark:text-white shadow-xs"
+                ? "bg-white dark:bg-[#262626] text-zinc-900 dark:text-white shadow-xs"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
             }`}
           >
@@ -181,7 +181,7 @@ export function RightInspector() {
             onClick={() => setRightPanelTab("panel")}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
               rightPanelTab === "panel"
-                ? "bg-white dark:bg-[#222733] text-zinc-900 dark:text-white shadow-xs"
+                ? "bg-white dark:bg-[#262626] text-zinc-900 dark:text-white shadow-xs"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
             }`}
           >
@@ -193,7 +193,7 @@ export function RightInspector() {
             onClick={() => setRightPanelTab("bom")}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
               rightPanelTab === "bom"
-                ? "bg-white dark:bg-[#222733] text-zinc-900 dark:text-white shadow-xs"
+                ? "bg-white dark:bg-[#262626] text-zinc-900 dark:text-white shadow-xs"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
             }`}
           >
@@ -242,8 +242,8 @@ export function RightInspector() {
                 }
                 className={inputClass}
               >
-                <option value="left">Left (Engsel Kiri)</option>
-                <option value="right">Right (Engsel Kanan)</option>
+                <option value="left">Left Hinge</option>
+                <option value="right">Right Hinge</option>
               </select>
             </label>
             <label className="space-y-1">
@@ -390,8 +390,8 @@ export function RightInspector() {
                     }
                     className={inputClass}
                   >
-                    <option value="left">Left (Engsel Kiri)</option>
-                    <option value="right">Right (Engsel Kanan)</option>
+                    <option value="left">Left Hinge</option>
+                    <option value="right">Right Hinge</option>
                   </select>
                 </label>
                 <label className="block space-y-1">
@@ -791,7 +791,7 @@ export function RightInspector() {
                 onChange={(e) =>
                   updateComponent(comp.id, { name: e.target.value })
                 }
-                className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 font-semibold text-sm text-[#0f172a] dark:text-white hover:border-[#e2e8f0] dark:hover:border-white/15 focus:border-[#0284c7] dark:focus:border-white/30 focus:bg-[#f8fafc] dark:focus:bg-[#090b10] focus:outline-none"
+                className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 font-semibold text-sm text-[#0f172a] dark:text-white hover:border-[#e2e8f0] dark:hover:border-white/15 focus:border-[#0284c7] dark:focus:border-white/30 focus:bg-[#f8fafc] dark:focus:bg-[#070707] focus:outline-none"
               />
               <button
                 type="button"
@@ -892,7 +892,7 @@ export function RightInspector() {
                     onChange={(e) =>
                       updateComponentPin(comp.id, pin.id, { label: e.target.value })
                     }
-                    className="w-16 rounded border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-300 font-semibold focus:outline-none focus:border-amber-500"
+                    className="w-16 rounded border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-300 font-semibold focus:outline-none focus:border-amber-500"
                     title="Edit pin label"
                   />
                   <span className="text-[#64748b] dark:text-slate-400 text-[10px]">
@@ -1365,24 +1365,24 @@ export function RightInspector() {
                   <button
                     type="button"
                     onClick={() => addDistributedAxisPins(1)}
-                    className="rounded border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#090b10] px-1.5 py-1 text-[10px] font-medium text-[#0f172a] dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors cursor-pointer"
-                    title="Tambah 1 pin dan distribusikan rata sepanjang sumbu"
+                    className="rounded border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#070707] px-1.5 py-1 text-[10px] font-medium text-[#0f172a] dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors cursor-pointer"
+                    title="Add 1 pin and distribute evenly along axis"
                   >
                     +1 Pin
                   </button>
                   <button
                     type="button"
                     onClick={() => addDistributedAxisPins(3)}
-                    className="rounded border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#090b10] px-1.5 py-1 text-[10px] font-medium text-[#0f172a] dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors cursor-pointer"
-                    title="Tambah 3 pin dan distribusikan rata sepanjang sumbu"
+                    className="rounded border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#070707] px-1.5 py-1 text-[10px] font-medium text-[#0f172a] dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors cursor-pointer"
+                    title="Add 3 pins and distribute evenly along axis"
                   >
                     +3 Pins
                   </button>
                   <button
                     type="button"
                     onClick={addCornerPins}
-                    className="rounded border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#090b10] px-1.5 py-1 text-[10px] font-medium text-[#0f172a] dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors cursor-pointer"
-                    title="Tambah 4 pin di sudut shape"
+                    className="rounded border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#070707] px-1.5 py-1 text-[10px] font-medium text-[#0f172a] dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors cursor-pointer"
+                    title="Add 4 pins at shape corners"
                   >
                     +4 Corners
                   </button>
@@ -1423,7 +1423,7 @@ export function RightInspector() {
             className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 font-sans text-xs font-medium transition-colors ${
               isPinMarkingMode && activeMarkingAssetId === cad.id
                 ? "bg-amber-500 text-black font-semibold"
-                : "border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#090b10] text-[#0f172a] dark:text-slate-200 hover:border-[#cbd5e1] dark:hover:border-white/25"
+                : "border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#070707] text-[#0f172a] dark:text-slate-200 hover:border-[#cbd5e1] dark:hover:border-white/25"
             }`}
           >
             <MapPin className="h-4 w-4" />
@@ -1447,7 +1447,7 @@ export function RightInspector() {
                   onChange={(e) =>
                     updatePinInAsset(cad.id, pin.id, { label: e.target.value })
                   }
-                  className="w-16 rounded border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-300 font-semibold focus:outline-none focus:border-amber-500"
+                  className="w-16 rounded border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-300 font-semibold focus:outline-none focus:border-amber-500"
                   title="Edit pin label"
                 />
                 <span className="text-[#64748b] dark:text-slate-400 text-[10px]">

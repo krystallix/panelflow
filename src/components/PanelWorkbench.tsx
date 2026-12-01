@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { LeftSidebar } from "@/components/ui/LeftSidebar";
 import { RightInspector } from "@/components/ui/RightInspector";
 import { SheetTabs } from "@/components/ui/SheetTabs";
+import { StatusFooter } from "@/components/ui/StatusFooter";
 import { TopToolbar } from "@/components/ui/TopToolbar";
+import { TooltipProvider } from "@/components/ui";
 import { AuthModal } from "@/components/modals/AuthModal";
 import { CloudProjectsDrawer } from "@/components/modals/CloudProjectsDrawer";
 import { Panel2DCanvas } from "@/components/viewport/Panel2DCanvas";
@@ -27,7 +29,7 @@ const PanelViewport = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-[#f1f5f9] dark:bg-[#090b10] font-sans text-xs text-[#64748b] dark:text-slate-400">
+      <div className="flex h-full w-full items-center justify-center bg-background font-mono text-xs text-muted-foreground">
         INITIALIZING 3D CAD ENGINE...
       </div>
     ),
@@ -63,7 +65,7 @@ export function PanelWorkbench() {
       if (saved === "light" || saved === "dark") {
         setTheme(saved);
       } else {
-        setTheme("light");
+        setTheme("dark");
       }
     } catch {
       // storage unavailable
@@ -291,10 +293,10 @@ export function PanelWorkbench() {
 
   if (isRestoring) {
     return (
-      <div className="flex h-[100dvh] w-screen flex-col items-center justify-center bg-[#f8fafc] dark:bg-[#090b10] text-[#0f172a] dark:text-slate-100 select-none">
+      <div className="flex h-dvh w-full flex-col items-center justify-center bg-background text-foreground select-none">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-7 w-7 rounded-full border-2 border-slate-900 dark:border-white border-t-transparent dark:border-t-transparent animate-spin" />
-          <p className="text-xs text-slate-500 dark:text-zinc-400">
+          <div className="h-7 w-7 rounded-full border-2 border-foreground border-t-transparent animate-spin" />
+          <p className="text-xs font-mono text-muted-foreground">
             Loading workspace...
           </p>
         </div>
@@ -303,20 +305,23 @@ export function PanelWorkbench() {
   }
 
   return (
-    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#f8fafc] dark:bg-[#090b10] text-[#0f172a] dark:text-slate-100 antialiased select-none">
-      <TopToolbar />
-      <main className="flex min-h-0 flex-1 overflow-hidden">
-        <LeftSidebar />
-        <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-[#090b10]">
-          <div className="relative min-h-0 flex-1 overflow-hidden">
-            {viewportMode === "3d" ? <PanelViewport /> : <Panel2DCanvas />}
-          </div>
-          <SheetTabs />
-        </section>
-        <RightInspector />
-      </main>
-      <AuthModal />
-      <CloudProjectsDrawer />
-    </div>
+    <TooltipProvider delay={250}>
+      <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground antialiased select-none">
+        <TopToolbar />
+        <main className="relative flex min-h-0 flex-1 overflow-hidden">
+          <LeftSidebar />
+          <section className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+              {viewportMode === "3d" ? <PanelViewport /> : <Panel2DCanvas />}
+            </div>
+            <SheetTabs />
+          </section>
+          <RightInspector />
+        </main>
+        <StatusFooter />
+        <AuthModal />
+        <CloudProjectsDrawer />
+      </div>
+    </TooltipProvider>
   );
 }

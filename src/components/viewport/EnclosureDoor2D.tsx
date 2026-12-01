@@ -27,7 +27,7 @@ export function EnclosureDoor2D({
   const halfH = doorHeightMm / 2;
 
   // Colors
-  const sheetFill = isDark ? "#11141c" : "#f8fafc";
+  const sheetFill = isDark ? "#0f0f0f" : "#f8fafc";
   const sheetStroke = isDark ? "#334155" : "#0f172a";
   const bevelStroke = isDark ? "#1e293b" : "#cbd5e1";
   const centerlineColor = isDark ? "#ef4444" : "#dc2626";
@@ -163,7 +163,7 @@ export function EnclosureDoor2D({
                   width={24}
                   height={5}
                   rx={1}
-                  fill={isDark ? "#090b10" : "#ffffff"}
+                  fill={isDark ? "#070707" : "#ffffff"}
                   stroke={dimColor}
                   strokeWidth={0.4}
                 />
@@ -186,7 +186,7 @@ export function EnclosureDoor2D({
                   width={26}
                   height={5}
                   rx={1}
-                  fill={isDark ? "#090b10" : "#ffffff"}
+                  fill={isDark ? "#070707" : "#ffffff"}
                   stroke={dimColor}
                   strokeWidth={0.4}
                 />
@@ -211,7 +211,7 @@ export function EnclosureDoor2D({
                   cx={cx}
                   cy={cy}
                   r={(item.mainDiameterMm || 22) / 2}
-                  fill={isDark ? "#171a21" : "#ffffff"}
+                  fill={isDark ? "#141414" : "#ffffff"}
                   stroke="#ef4444"
                   strokeWidth={1.2}
                 />
@@ -297,7 +297,7 @@ export function EnclosureDoor2D({
                   cx={cx}
                   cy={cy}
                   r={(item.mainDiameterMm || 116) / 2}
-                  fill={isDark ? "#171a21" : "#e2e8f0"}
+                  fill={isDark ? "#141414" : "#e2e8f0"}
                   stroke="#10b981"
                   strokeWidth={1.4}
                   strokeDasharray="4,2"

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { createPortal } from "react-dom";
+import React from "react";
 import { X } from "lucide-react";
+import { Dialog, DialogContent, Button as PineButton } from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface ModalProps {
@@ -14,7 +14,7 @@ export interface ModalProps {
 }
 
 /**
- * Centered dialog modal with backdrop blur, Escape-to-close, and zoom-in animation.
+ * Centered dialog modal powered by @risewise/pine-ui Dialog (accessible portal, Escape, backdrop).
  */
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
@@ -23,38 +23,24 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidthClassName = "max-w-md",
   className,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen || typeof document === "undefined") return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-150"
-      onClick={onClose}
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
+      <DialogContent
+        showCloseButton={false}
         className={cn(
-          "w-full rounded-2xl border p-5 shadow-2xl animate-in zoom-in-95 duration-150 select-none",
-          "bg-white border-slate-200 text-slate-800",
-          "dark:bg-[#131620] dark:border-white/15 dark:text-white",
+          "gap-0 p-5 select-none",
           maxWidthClassName,
           className
         )}
       >
         {children}
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -78,35 +64,39 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
 }) => (
   <div
     className={cn(
-      "flex items-center justify-between pb-3 border-b mb-4",
-      "border-slate-200 dark:border-white/10",
+      "flex items-center justify-between pb-3 border-b border-border mb-4",
       className
     )}
   >
-    <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-center gap-2.5 min-w-0">
       {icon && (
-        <div className="p-1.5 rounded-lg border shrink-0 bg-slate-100 border-slate-200 text-slate-700 dark:bg-white/5 dark:border-white/10 dark:text-zinc-300">
+        <div className="p-1.5 rounded-lg border border-border bg-muted text-muted-foreground shrink-0">
           {icon}
         </div>
       )}
       <div className="min-w-0">
-        <h3 className="font-bold text-sm tracking-tight truncate">{title}</h3>
+        <h3 className="font-semibold text-sm tracking-tight text-foreground truncate">
+          {title}
+        </h3>
         {subtitle && (
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-normal truncate max-w-[260px]">
+          <p className="text-[11px] text-muted-foreground font-normal truncate max-w-[260px]">
             {subtitle}
           </p>
         )}
       </div>
     </div>
     {onClose && (
-      <button
+      <PineButton
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onClose}
-        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+        className="h-7 w-7 shrink-0"
         title="Close"
+        aria-label="Close"
       >
         <X className="w-4 h-4" />
-      </button>
+      </PineButton>
     )}
   </div>
 );
@@ -122,7 +112,7 @@ export const ModalFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      "flex items-center justify-end gap-2 pt-4 mt-4 border-t border-slate-200 dark:border-white/10",
+      "flex items-center justify-end gap-2 pt-4 mt-4 border-t border-border",
       className
     )}
     {...props}

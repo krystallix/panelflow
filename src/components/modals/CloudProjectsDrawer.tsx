@@ -243,7 +243,7 @@ export function CloudProjectsDrawer() {
                 className={`flex items-center justify-between rounded-xl border p-3 transition-colors ${
                   isActive
                     ? "border-sky-400 dark:border-sky-500/50 bg-sky-50/60 dark:bg-sky-500/10"
-                    : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#171a21]"
+                    : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141414]"
                 }`}
               >
                 <div className="min-w-0 flex-1 pr-3">

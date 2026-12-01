@@ -340,7 +340,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
       className="flex flex-col h-[90vh] max-h-[820px] p-0 overflow-hidden text-[#0f172a] dark:text-slate-100"
     >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-white/10 px-5 py-3.5 bg-[#f8fafc] dark:bg-[#161922] shrink-0">
+        <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-white/10 px-5 py-3.5 bg-[#f8fafc] dark:bg-[#141414] shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-500">
               <Sparkles className="h-4 w-4" />
@@ -383,7 +383,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
         {/* Modal Body: Left Preview, Right Controls */}
         <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-12">
           {/* Left Panel: Crisp Image Preview + Checkerboard Contrast */}
-          <div className="md:col-span-7 lg:col-span-8 flex flex-col items-center justify-center p-4 bg-[#f8fafc] dark:bg-[#090b10] border-b md:border-b-0 md:border-r border-[#e2e8f0] dark:border-white/10 relative overflow-hidden">
+          <div className="md:col-span-7 lg:col-span-8 flex flex-col items-center justify-center p-4 bg-[#f8fafc] dark:bg-[#070707] border-b md:border-b-0 md:border-r border-[#e2e8f0] dark:border-white/10 relative overflow-hidden">
             {!previewDataUrl ? (
               <div
                 onClick={() => fileInputRef.current?.click()}
@@ -564,7 +564,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
           </div>
 
           {/* Right Panel: Clean, Zero-Fluff Single Screen */}
-          <div className="md:col-span-5 lg:col-span-4 p-5 flex flex-col justify-between overflow-y-auto bg-white dark:bg-[#111318]">
+          <div className="md:col-span-5 lg:col-span-4 p-5 flex flex-col justify-between overflow-y-auto bg-white dark:bg-[#0f0f0f]">
             <div className="space-y-4">
               {/* 1) Component Name */}
               <div className="space-y-1">
@@ -576,12 +576,12 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                   value={componentName}
                   onChange={(e) => setComponentName(e.target.value)}
                   placeholder="e.g. Fuji Electric SC-03 Contactor"
-                  className="w-full rounded-lg border border-[#cbd5e1] dark:border-white/10 bg-[#f8fafc] dark:bg-[#161922] px-3 py-2 text-xs font-medium text-[#0f172a] dark:text-slate-100 focus:border-sky-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#cbd5e1] dark:border-white/10 bg-[#f8fafc] dark:bg-[#141414] px-3 py-2 text-xs font-medium text-[#0f172a] dark:text-slate-100 focus:border-sky-500 focus:outline-none"
                 />
               </div>
 
               {/* 2) Physical Dimensions (mm) */}
-              <div className="space-y-2.5 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#161922] p-3">
+              <div className="space-y-2.5 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#141414] p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-[#0f172a] dark:text-slate-200">
                     Physical Dimensions (mm)
@@ -621,7 +621,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                       max="2000"
                       value={widthMm}
                       onChange={(e) => handleWidthChange(Number(e.target.value))}
-                      className="w-full rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-2.5 py-1.5 text-xs font-sans font-semibold"
+                      className="w-full rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-sans font-semibold"
                     />
                   </label>
                   <label className="space-y-1">
@@ -632,7 +632,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                       max="2000"
                       value={heightMm}
                       onChange={(e) => handleHeightChange(Number(e.target.value))}
-                      className="w-full rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-2.5 py-1.5 text-xs font-sans font-semibold"
+                      className="w-full rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-sans font-semibold"
                     />
                   </label>
                   <label className="space-y-1">
@@ -643,7 +643,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                       max="1000"
                       value={depthMm}
                       onChange={(e) => setDepthMm(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-2.5 py-1.5 text-xs font-sans font-semibold"
+                      className="w-full rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-sans font-semibold"
                     />
                   </label>
                 </div>
@@ -659,7 +659,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                         key={p.id}
                         type="button"
                         onClick={() => handleApplyPreset(p)}
-                        className="rounded-md bg-white dark:bg-[#0c0e14] border border-[#cbd5e1] dark:border-white/10 px-2 py-1 text-[10px] font-medium text-[#475569] dark:text-slate-300 hover:border-sky-500 hover:text-sky-500 transition-colors cursor-pointer"
+                        className="rounded-md bg-white dark:bg-[#0a0a0a] border border-[#cbd5e1] dark:border-white/10 px-2 py-1 text-[10px] font-medium text-[#475569] dark:text-slate-300 hover:border-sky-500 hover:text-sky-500 transition-colors cursor-pointer"
                       >
                         {p.label}
                       </button>
@@ -669,7 +669,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
               </div>
 
               {/* 3) Auto-Crop & Manual Crop Sliders */}
-              <div className="space-y-2 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#161922] p-3">
+              <div className="space-y-2 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#141414] p-3">
                 <div className="flex items-center justify-between">
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -733,7 +733,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                             setCropMm(next);
                             if (rawImageDataUrl) applyCropAndTrim(rawImageDataUrl, next, widthMm, heightMm);
                           }}
-                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-1.5 py-1 text-[11px] font-sans"
+                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-1.5 py-1 text-[11px] font-sans"
                         />
                       </label>
                       <label className="space-y-0.5">
@@ -749,7 +749,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                             setCropMm(next);
                             if (rawImageDataUrl) applyCropAndTrim(rawImageDataUrl, next, widthMm, heightMm);
                           }}
-                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-1.5 py-1 text-[11px] font-sans"
+                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-1.5 py-1 text-[11px] font-sans"
                         />
                       </label>
                       <label className="space-y-0.5">
@@ -765,7 +765,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                             setCropMm(next);
                             if (rawImageDataUrl) applyCropAndTrim(rawImageDataUrl, next, widthMm, heightMm);
                           }}
-                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-1.5 py-1 text-[11px] font-sans"
+                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-1.5 py-1 text-[11px] font-sans"
                         />
                       </label>
                       <label className="space-y-0.5">
@@ -781,7 +781,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                             setCropMm(next);
                             if (rawImageDataUrl) applyCropAndTrim(rawImageDataUrl, next, widthMm, heightMm);
                           }}
-                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-1.5 py-1 text-[11px] font-sans"
+                          className="w-full rounded border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-1.5 py-1 text-[11px] font-sans"
                         />
                       </label>
                     </div>
@@ -790,7 +790,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
               </div>
 
               {/* 4) Wiring Terminal Pins */}
-              <div className="space-y-2 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#161922] p-3">
+              <div className="space-y-2 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#141414] p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-[#0f172a] dark:text-slate-200 flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />
@@ -807,7 +807,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                     value={newPinLabel}
                     onChange={(e) => setNewPinLabel(e.target.value)}
                     placeholder="Pin label (L1, L2, A1...)"
-                    className="flex-1 rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-2.5 py-1.5 text-xs font-sans font-semibold text-amber-500 focus:outline-none focus:border-amber-500"
+                    className="flex-1 rounded-md border border-[#cbd5e1] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-sans font-semibold text-amber-500 focus:outline-none focus:border-amber-500"
                   />
                   <span className="text-[10px] text-[#64748b] dark:text-slate-400">
                     Click image to place
@@ -820,7 +820,7 @@ export function ImageToCadModal({ onClose }: ImageToCadModalProps) {
                     {pins.map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between rounded-md border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#0c0e14] px-2 py-1 text-xs"
+                        className="flex items-center justify-between rounded-md border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#0a0a0a] px-2 py-1 text-xs"
                       >
                         <span className="font-sans font-bold text-amber-500">{p.label}</span>
                         <span className="font-sans text-[10px] text-[#64748b]">

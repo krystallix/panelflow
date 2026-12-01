@@ -199,7 +199,7 @@ export function ContextMenu({ menu, onClose, onFitToScreen }: ContextMenuProps) 
     : "left-full ml-1";
 
   const menuPanelClass =
-    "fixed z-50 min-w-[210px] rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white/98 dark:bg-[#111318]/98 p-1.5 font-sans text-xs text-[#0f172a] dark:text-slate-200 shadow-xl dark:shadow-2xl backdrop-blur-xl select-none animate-in fade-in-50 zoom-in-95 duration-100";
+    "fixed z-50 min-w-[210px] rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white/98 dark:bg-[#0f0f0f]/98 p-1.5 font-sans text-xs text-[#0f172a] dark:text-slate-200 shadow-xl dark:shadow-2xl backdrop-blur-xl select-none animate-in fade-in-50 zoom-in-95 duration-100";
   const submenuPanelBase =
     "rounded-lg border border-[#e2e8f0] dark:border-slate-700/80 bg-white/98 dark:bg-[#12161f]/98 p-1 shadow-xl dark:shadow-2xl backdrop-blur-md";
   const menuHeaderClass =
@@ -1295,17 +1295,6 @@ export function ContextMenu({ menu, onClose, onFitToScreen }: ContextMenuProps) 
                   >
                     <span className="h-2 w-2 rounded-full bg-cyan-400" />
                     <span>Contactor KM1</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addComponent("terminal-block", undefined, target.worldPos);
-                      onClose();
-                    }}
-                    className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-[#0f172a] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white"
-                  >
-                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                    <span>Terminal Block</span>
                   </button>
                 </div>
               )}

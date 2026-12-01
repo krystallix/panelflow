@@ -138,12 +138,12 @@ function applyThemeToDom(theme: "dark" | "light") {
     if (theme === "light") {
       root.classList.remove("dark");
       root.classList.add("light");
-      root.style.backgroundColor = "#f8fafc";
+      root.style.backgroundColor = "#ffffff";
       root.style.colorScheme = "light";
     } else {
       root.classList.add("dark");
       root.classList.remove("light");
-      root.style.backgroundColor = "#090b10";
+      root.style.backgroundColor = "#070707";
       root.style.colorScheme = "dark";
     }
   }
@@ -165,7 +165,16 @@ function cloneSheet(sheet: PanelSheet): PanelSheet {
   return JSON.parse(JSON.stringify(sheet));
 }
 
-function createDefaultSheet(id = "sheet-1", name = "Sheet 1 (Mounting Plate)", sheetType: SheetType = "mounting-plate"): PanelSheet {
+function nextSheetName(existingNames: string[]): string {
+  const used = new Set(existingNames.map((n) => n.trim().toLowerCase()));
+  let idx = 1;
+  while (used.has(`sheet ${idx}`)) {
+    idx += 1;
+  }
+  return `Sheet ${idx}`;
+}
+
+function createDefaultSheet(id = "sheet-1", name = "Sheet 1", sheetType: SheetType = "mounting-plate"): PanelSheet {
   return {
     id,
     name,
@@ -285,19 +294,19 @@ function createDefaultSheet(id = "sheet-1", name = "Sheet 1 (Mounting Plate)", s
       },
       {
         id: "comp-3",
-        templateId: "psu-24v",
-        name: "PS1",
+        templateId: "relay-socket-my4n",
+        name: "KA1",
         mountingType: "din_rail",
         xMm: -120,
         yMm: 40,
-        zMm: 64.25,
+        zMm: 22.5,
         railId: "rail-2",
-        widthMm: COMPONENT_CATALOG["psu-24v"].widthMm,
-        heightMm: COMPONENT_CATALOG["psu-24v"].heightMm,
-        depthMm: COMPONENT_CATALOG["psu-24v"].depthMm,
-        color: COMPONENT_CATALOG["psu-24v"].color,
-        accentColor: COMPONENT_CATALOG["psu-24v"].accentColor,
-        pins: COMPONENT_CATALOG["psu-24v"].pins.map((p, idx) => ({
+        widthMm: COMPONENT_CATALOG["relay-socket-my4n"].widthMm,
+        heightMm: COMPONENT_CATALOG["relay-socket-my4n"].heightMm,
+        depthMm: COMPONENT_CATALOG["relay-socket-my4n"].depthMm,
+        color: COMPONENT_CATALOG["relay-socket-my4n"].color,
+        accentColor: COMPONENT_CATALOG["relay-socket-my4n"].accentColor,
+        pins: COMPONENT_CATALOG["relay-socket-my4n"].pins.map((p, idx) => ({
           ...p,
           id: `comp-3-pin-${idx + 1}`,
         })),
@@ -881,14 +890,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
     const { sheets } = get();
     pushHistory(sheets);
     const id = makeUid("sheet");
-    const typeLabel =
-      sheetType === "door-cutout"
-        ? "Door Cutout"
-        : sheetType === "schematic"
-        ? "Schematic"
-        : "Mounting Plate";
-    const sheetName =
-      name || nextIncrementedName(`Sheet (${typeLabel})`, sheets.map((s) => s.name));
+    const sheetName = name?.trim() || nextSheetName(sheets.map((s) => s.name));
     const newSheet = createDefaultSheet(id, sheetName, sheetType);
 
     // New sheets start completely blank (no pre-populated hardware or demo components)

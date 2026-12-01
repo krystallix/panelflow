@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check } from "lucide-react";
+import { Checkbox as PineCheckbox } from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface CheckboxProps {
@@ -15,7 +15,7 @@ export interface CheckboxProps {
 }
 
 /**
- * Accessible custom checkbox with optional label and description.
+ * Accessible checkbox powered by @risewise/pine-ui with optional label and description.
  */
 export const Checkbox: React.FC<CheckboxProps> = ({
   id,
@@ -33,42 +33,37 @@ export const Checkbox: React.FC<CheckboxProps> = ({
     <label
       htmlFor={inputId}
       className={cn(
-        "flex items-start gap-3 p-2.5 -mx-2 rounded-lg transition-colors group select-none",
+        "flex items-start gap-3 py-1.5 px-2 -mx-2 rounded-lg transition-colors group select-none",
         disabled
           ? "opacity-40 cursor-not-allowed"
-          : "hover:bg-zinc-50 dark:hover:bg-white/5 cursor-pointer",
+          : "hover:bg-muted cursor-pointer",
         className
       )}
     >
-      <div className="relative flex items-center justify-center mt-0.5">
-        <input
+      <div className="relative flex items-center justify-center mt-[2px] shrink-0">
+        <PineCheckbox
           id={inputId}
-          type="checkbox"
           checked={checked}
           disabled={disabled}
-          onChange={(e) => !disabled && onChange(e.target.checked)}
-          className="peer sr-only"
+          onCheckedChange={(next) => !disabled && onChange(Boolean(next))}
         />
-        <div
-          className={cn(
-            "w-4 h-4 rounded border flex items-center justify-center transition-all",
-            checked
-              ? "bg-zinc-900 border-zinc-900 text-white shadow-xs dark:bg-white dark:border-white dark:text-zinc-950"
-              : "border-zinc-300 bg-white group-hover:border-zinc-400 dark:border-white/20 dark:bg-white/5 dark:group-hover:border-white/40"
-          )}
-        >
-          {checked && <Check className="w-3 h-3 stroke-[3]" />}
-        </div>
       </div>
       {(label || description) && (
         <div className="flex-1 min-w-0">
           {label && (
-            <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 leading-tight">
+            <div
+              className={cn(
+                "leading-[1.45]",
+                description
+                  ? "text-xs font-medium text-foreground"
+                  : "text-[12.5px] font-normal text-foreground/85"
+              )}
+            >
               {label}
             </div>
           )}
           {description && (
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-normal">
+            <div className="text-[11px] text-muted-foreground mt-0.5 leading-normal">
               {description}
             </div>
           )}

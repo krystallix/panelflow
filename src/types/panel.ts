@@ -64,8 +64,6 @@ export interface PinTerminal {
 export type ComponentCategory =
   | "Protection & Switchgear"
   | "Control & Automation"
-  | "Power & Distribution"
-  | "Terminals & DIN Accessories"
   | "Door & Panel Controls";
 
 export type ComponentMountingType =
@@ -106,13 +104,6 @@ export type ComponentTemplateId =
   | "relay-socket-mk3p"
   | "plc-compact"
   | "vfd-15kw"
-  | "psu-24v"
-  | "psu-24v-10a"
-  | "dist-block-4p"
-  | "terminal-block"
-  | "terminal-n"
-  | "terminal-pe"
-  | "end-clamp"
   | "pilot-lamp-red"
   | "pilot-lamp-green"
   | "pilot-lamp-yellow"

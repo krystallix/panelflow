@@ -11,8 +11,16 @@ import {
   Trash2,
 } from "lucide-react";
 import { usePanelStore } from "@/store/usePanelStore";
-import { DropdownItem } from "@/components/ui";
+import { Button, DropdownItem, Separator } from "@/components/ui";
 import type { SheetType } from "@/types/panel";
+
+function formatSheetTabLabel(name: string): string {
+  const m1 = name.match(/^Sheet\s+(\d+)\s*\((?:Mounting Plate|Door Cutout|Schematic)\)$/i);
+  if (m1) return `Sheet ${m1[1]}`;
+  const m2 = name.match(/^Sheet\s*\((?:Mounting Plate|Door Cutout|Schematic)\)(?:\s+(\d+))?$/i);
+  if (m2) return `Sheet ${m2[1] ?? "1"}`;
+  return name;
+}
 
 export function SheetTabs() {
   const sheets = usePanelStore((s) => s.sheets);
@@ -88,18 +96,18 @@ export function SheetTabs() {
   const getSheetIcon = (type: SheetType) => {
     switch (type) {
       case "door-cutout":
-        return <FileSpreadsheet className="h-4 w-4 text-slate-600 dark:text-zinc-400" />;
+        return <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground shrink-0" />;
       case "schematic":
-        return <FileCode2 className="h-4 w-4 text-slate-600 dark:text-zinc-400" />;
+        return <FileCode2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />;
       default:
-        return <FileCheck2 className="h-4 w-4 text-[#64748b] dark:text-slate-300" />;
+        return <FileCheck2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />;
     }
   };
 
   return (
-    <div className="relative flex h-9 shrink-0 w-full select-none items-center justify-between border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#11141c] px-2.5 text-xs">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <div className="flex min-w-0 items-center space-x-1.5 overflow-x-auto no-scrollbar py-1">
+    <div className="absolute bottom-4 left-3 md:left-4 z-30 select-none flex items-center gap-2 max-w-[calc(100%-1.5rem)]">
+      <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface/95 p-1 shadow-raised backdrop-blur-md max-w-full">
+        <div className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
           {sheets.map((sheet) => {
           const isActive = sheet.id === activeSheetId;
           const isEditing = sheet.id === editingSheetId;
@@ -173,20 +181,20 @@ export function SheetTabs() {
                   y: e.clientY,
                 });
               }}
-              className={`relative group flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 transition-all cursor-pointer border ${
+              className={`relative group flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 transition-all cursor-pointer border text-xs ${
                 draggedSheetId === sheet.id ? "opacity-45" : ""
               } ${
                 isActive
-                  ? "border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-[#171a21] text-[#0f172a] dark:text-white shadow-xs"
-                  : "border-transparent bg-transparent text-[#64748b] dark:text-slate-400 hover:bg-[#e2e8f0]/60 dark:hover:bg-white/5 hover:text-[#0f172a] dark:hover:text-slate-200"
+                  ? "border-border bg-secondary text-foreground shadow-2xs"
+                  : "border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
               title="Drag to reorder · Right-click for actions · Double-click to rename"
             >
               {dropTarget?.sheetId === sheet.id && dropTarget.side === "before" && (
-                <span className="pointer-events-none absolute -left-1 top-1 bottom-1 w-0.5 rounded-full bg-sky-500" />
+                <span className="pointer-events-none absolute -left-1 top-1 bottom-1 w-0.5 rounded-full bg-foreground" />
               )}
               {dropTarget?.sheetId === sheet.id && dropTarget.side === "after" && (
-                <span className="pointer-events-none absolute -right-1 top-1 bottom-1 w-0.5 rounded-full bg-sky-500" />
+                <span className="pointer-events-none absolute -right-1 top-1 bottom-1 w-0.5 rounded-full bg-foreground" />
               )}
               {getSheetIcon(sheet.sheetType)}
 
@@ -195,6 +203,7 @@ export function SheetTabs() {
                   type="text"
                   autoFocus
                   value={editingName}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setEditingName(e.target.value)}
                   onBlur={finishRename}
                   onKeyDown={(e) => {
@@ -202,17 +211,17 @@ export function SheetTabs() {
                     if (e.key === "Enter") finishRename();
                     if (e.key === "Escape") setEditingSheetId(null);
                   }}
-                  className="rounded bg-white dark:bg-[#090b10] px-1.5 py-0.5 font-sans text-xs text-[#0f172a] dark:text-white outline-none ring-1 ring-[#0f172a]/30 dark:ring-white/30"
+                  className="rounded bg-background px-1.5 py-0.5 font-sans text-xs text-foreground outline-none ring-1 ring-ring"
                 />
               ) : (
                 <span
                   onDoubleClick={(e) => {
                     e.stopPropagation();
-                    startRename(sheet.id, sheet.name);
+                    startRename(sheet.id, formatSheetTabLabel(sheet.name));
                   }}
                   className="font-medium text-xs whitespace-nowrap"
                 >
-                  {sheet.name}
+                  {formatSheetTabLabel(sheet.name)}
                 </span>
               )}
             </div>
@@ -221,18 +230,20 @@ export function SheetTabs() {
         </div>
 
         <div ref={menuRef} className="relative shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setShowTypeMenu((v) => !v)}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-[#cbd5e1] dark:border-white/15 bg-white dark:bg-[#171a21]/60 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-[#334155] dark:text-slate-300 hover:border-[#94a3b8] dark:hover:border-white/30 hover:bg-[#f1f5f9] dark:hover:bg-[#171a21] hover:text-[#0f172a] dark:hover:text-white transition-colors"
+            title="Add New Sheet"
+            aria-label="Add New Sheet"
           >
-            <Plus className="h-3.5 w-3.5" /> New Sheet
-          </button>
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
 
           {showTypeMenu && (
-            <div className="absolute bottom-10 right-0 sm:right-auto sm:left-0 z-50 w-56 rounded-xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-[#161a23] p-1 shadow-2xl text-xs">
+            <div className="absolute bottom-10 right-0 sm:right-auto sm:left-0 z-50 w-56 rounded-xl border border-border bg-surface p-1 text-surface-foreground shadow-overlay text-xs">
               <DropdownItem
-                icon={<FileCheck2 className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />}
+                icon={<FileCheck2 className="h-3.5 w-3.5" />}
                 onClick={() => {
                   const newId = addSheet("mounting-plate");
                   setActiveSheet(newId);
@@ -242,7 +253,7 @@ export function SheetTabs() {
                 Mounting Plate (2D/3D)
               </DropdownItem>
               <DropdownItem
-                icon={<FileSpreadsheet className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />}
+                icon={<FileSpreadsheet className="h-3.5 w-3.5" />}
                 onClick={() => {
                   const newId = addSheet("door-cutout");
                   setActiveSheet(newId);
@@ -252,7 +263,7 @@ export function SheetTabs() {
                 Door Cutout Layout
               </DropdownItem>
               <DropdownItem
-                icon={<FileCode2 className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />}
+                icon={<FileCode2 className="h-3.5 w-3.5" />}
                 onClick={() => {
                   const newId = addSheet("schematic");
                   setActiveSheet(newId);
@@ -264,11 +275,6 @@ export function SheetTabs() {
             </div>
           )}
         </div>
-      </div>
-
-      <div className="hidden font-sans text-[11px] tabular-nums text-[#64748b] dark:text-slate-500 sm:block">
-        Sheet {sheets.findIndex((s) => s.id === activeSheetId) + 1} of{" "}
-        {sheets.length}
       </div>
 
       {contextMenu && (
@@ -285,19 +291,19 @@ export function SheetTabs() {
                 : 44
             }px`,
           }}
-          className="fixed z-50 w-44 rounded-xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-[#161a23] p-1 shadow-2xl text-xs"
+          className="fixed z-50 w-44 rounded-xl border border-border bg-surface p-1 text-surface-foreground shadow-overlay text-xs"
         >
           <DropdownItem
-            icon={<Edit2 className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />}
+            icon={<Edit2 className="h-3.5 w-3.5" />}
             onClick={() => {
-              startRename(contextMenu.sheetId, contextMenu.sheetName);
+              startRename(contextMenu.sheetId, formatSheetTabLabel(contextMenu.sheetName));
               setContextMenu(null);
             }}
           >
             Rename Sheet
           </DropdownItem>
           <DropdownItem
-            icon={<Copy className="h-3.5 w-3.5 text-slate-600 dark:text-zinc-400" />}
+            icon={<Copy className="h-3.5 w-3.5" />}
             onClick={() => {
               duplicateSheet(contextMenu.sheetId);
               setContextMenu(null);
@@ -307,10 +313,10 @@ export function SheetTabs() {
           </DropdownItem>
           {sheets.length > 1 && (
             <>
-              <div className="my-1 h-[1px] bg-slate-200 dark:bg-white/10" />
+              <Separator className="my-1" />
               <DropdownItem
-                className="text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                icon={<Trash2 className="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />}
+                className="text-destructive hover:bg-destructive/10"
+                icon={<Trash2 className="h-3.5 w-3.5 text-destructive" />}
                 onClick={() => {
                   deleteSheet(contextMenu.sheetId);
                   setContextMenu(null);

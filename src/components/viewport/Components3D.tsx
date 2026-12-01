@@ -460,57 +460,6 @@ function ComponentDetail3D({ comp }: { comp: PlacedComponent }) {
     );
   }
 
-  // ── PSU 24V 5A / 10A (Mean Well NDR slim metallic enclosure) ──────────────
-  if (id === "psu-24v" || id === "psu-24v-10a") {
-    return (
-      <group>
-        <mesh position={[0, 2, frontZ + 0.8]}>
-          <boxGeometry args={[w * 0.84, h * 0.62, 1.6]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.45} roughness={0.45} />
-        </mesh>
-        {/* V-ADJ Trimmer */}
-        <mesh position={[w * 0.24, -h * 0.34, frontZ + 1.5]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[2.6, 2.6, 1.8, 16]} />
-          <meshStandardMaterial color="#f8fafc" metalness={0.5} roughness={0.3} />
-        </mesh>
-        <TerminalScrews3D comp={comp} />
-      </group>
-    );
-  }
-
-  // ── Distribution Block 4P ─────────────────────────────────────────────────
-  if (id === "dist-block-4p") {
-    return (
-      <group>
-        {[-18, -6, 6, 18].map((by, idx) => (
-          <mesh key={`db3d-${idx}`} position={[0, by, frontZ + 1.5]}>
-            <boxGeometry args={[w * 0.78, 5, 2.4]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.75} roughness={0.28} />
-          </mesh>
-        ))}
-        {/* Translucent Polycarbonate Cover */}
-        <mesh position={[0, 0, frontZ + 3.2]}>
-          <boxGeometry args={[w * 0.88, h * 0.64, 1.6]} />
-          <meshStandardMaterial color="#f8fafc" transparent opacity={0.35} roughness={0.2} />
-        </mesh>
-        <TerminalScrews3D comp={comp} />
-      </group>
-    );
-  }
-
-  // ── Terminal Blocks & End Clamp ───────────────────────────────────────────
-  if (id === "terminal-block" || id === "terminal-n" || id === "terminal-pe" || id === "end-clamp") {
-    return (
-      <group>
-        <mesh position={[0, 0, frontZ + 1.4]}>
-          <boxGeometry args={[w * 0.86, 12, 2.8]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.4} />
-        </mesh>
-        <TerminalScrews3D comp={comp} />
-      </group>
-    );
-  }
-
   // ── Door Controls: Round Pilot Lamps, Push Button, E-Stop, Selector, Cam Lock ──
   if (ROUND_DOOR_3D.has(id)) {
     const outerR = Math.min(w, h) * 0.48;

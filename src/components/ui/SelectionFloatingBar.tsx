@@ -222,7 +222,7 @@ export function SelectionFloatingBar({
     "p-1.5 rounded-lg transition-all flex items-center justify-center cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none";
 
   const tooltipClass =
-    "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15";
+    "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#141414] dark:text-zinc-200 dark:border-white/15";
 
   const handleDuplicate = () => {
     if (singleComp) duplicateComponent(singleComp.id);
@@ -324,7 +324,7 @@ export function SelectionFloatingBar({
       } ${isActive ? "pointer-events-auto" : "pointer-events-none"}`}
     >
       <div
-        className={`flex items-center gap-0.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-[#0d111a]/95 px-2 py-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.18)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-md select-none transition-all duration-150 ease-out ${
+        className={`flex items-center gap-0.5 rounded-2xl border border-slate-200 dark:border-white/15 bg-white/95 dark:bg-[#0f0f0f]/95 px-2 py-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.18)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-md select-none transition-all duration-150 ease-out ${
           placement === "bottom" ? "origin-top" : "origin-bottom"
         } ${
           isActive
@@ -362,7 +362,7 @@ export function SelectionFloatingBar({
                     e.currentTarget.blur();
                   }
                 }}
-                className="w-32 sm:w-36 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50/90 dark:bg-[#161a23] px-2 py-1 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 focus:bg-white dark:focus:bg-[#111622] transition-colors select-text"
+                className="w-32 sm:w-36 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50/90 dark:bg-[#141414] px-2 py-1 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 focus:bg-white dark:focus:bg-[#111622] transition-colors select-text"
               />
               <div className="h-4 w-[1px] mx-1 bg-slate-200 dark:bg-white/10" />
             </>
@@ -411,7 +411,7 @@ export function SelectionFloatingBar({
               );
               setActiveWireGauge(nextGauge);
             }}
-            className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#161a23] px-2 py-1 font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
+            className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#141414] px-2 py-1 font-mono text-[11px] font-medium text-slate-800 dark:text-slate-100 outline-none cursor-pointer"
           >
             {!sharedWireGauge && <option value="">Mixed mm²</option>}
             {WIRE_GAUGES.map((g) => (
@@ -466,7 +466,7 @@ export function SelectionFloatingBar({
                 e.currentTarget.blur();
               }
             }}
-            className="w-24 sm:w-28 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50/90 dark:bg-[#161a23] px-2 py-1 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 focus:bg-white dark:focus:bg-[#111622] transition-colors select-text"
+            className="w-24 sm:w-28 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50/90 dark:bg-[#141414] px-2 py-1 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 focus:bg-white dark:focus:bg-[#111622] transition-colors select-text"
           />
           <div className="h-4 w-[1px] mx-1 bg-slate-200 dark:bg-white/10" />
         </>
@@ -518,8 +518,8 @@ export function SelectionFloatingBar({
           </button>
           <span role="tooltip" className={tooltipClass}>
             {isPinMarkingMode && activeMarkingAssetId === singleCad.id
-              ? "Klik pada shape untuk pasang pin (klik lagi untuk selesai)"
-              : "Tambah Pin Terminal pada Shape"}
+              ? "Click on shape to place pin (click again when done)"
+              : "Add Terminal Pin to Shape"}
           </span>
         </div>
       )}
@@ -565,7 +565,7 @@ export function SelectionFloatingBar({
           <div
             className={`absolute ${
               openAlignBelow ? "top-full mt-2" : "bottom-full mb-2"
-            } left-1/2 -translate-x-1/2 z-50 w-40 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#161a23] p-1.5 shadow-2xl`}
+            } left-1/2 -translate-x-1/2 z-50 w-40 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#141414] p-1.5 shadow-2xl`}
           >
             <div className="px-2 py-1 mb-1 text-[11px] font-semibold text-slate-700 dark:text-zinc-200 border-b border-slate-200 dark:border-white/10">
               {singleComp?.railId

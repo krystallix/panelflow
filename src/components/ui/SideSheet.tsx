@@ -2,6 +2,11 @@
 
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  Button as PineButton,
+} from "@risewise/pine-ui";
 import { cn } from "@/lib/utils";
 
 export interface SideSheetProps {
@@ -18,7 +23,7 @@ export interface SideSheetProps {
 }
 
 /**
- * Slide-over side panel supporting both non-blocking inspector sheets and modal drawers.
+ * Slide-over side panel powered by @risewise/pine-ui Sheet (modal) and Pine UI surface tokens (non-blocking inspector).
  */
 export const SideSheet: React.FC<SideSheetProps> = ({
   isOpen,
@@ -30,20 +35,39 @@ export const SideSheet: React.FC<SideSheetProps> = ({
   children,
 }) => {
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || modal) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, modal, onClose]);
 
-  const panel = (
+  if (modal) {
+    return (
+      <Sheet
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+      >
+        <SheetContent
+          side={side}
+          showCloseButton={false}
+          className={cn("p-0", widthClassName, className)}
+        >
+          {children}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
     <aside
       aria-hidden={!isOpen}
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "fixed top-14 bottom-0 z-40 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#131620] dark:text-zinc-100",
+        "fixed top-14 bottom-0 md:bottom-9 z-40 shadow-overlay flex flex-col transition-transform duration-300 ease-in-out border-border bg-surface text-surface-foreground",
         side === "right" ? "right-0 border-l" : "left-0 border-r",
         side === "right"
           ? isOpen
@@ -58,18 +82,6 @@ export const SideSheet: React.FC<SideSheetProps> = ({
     >
       {children}
     </aside>
-  );
-
-  if (!modal) return panel;
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex"
-      onClick={onClose}
-    >
-      {panel}
-    </div>
   );
 };
 
@@ -90,36 +102,39 @@ export const SideSheetHeader: React.FC<SideSheetHeaderProps> = ({
 }) => (
   <div
     className={cn(
-      "px-5 py-4 border-b border-zinc-200 dark:border-white/10 flex items-center justify-between shrink-0",
+      "px-5 py-3.5 border-b border-border flex items-center justify-between shrink-0",
       className
     )}
   >
     <div className="flex items-center gap-2.5 min-w-0">
       {icon && (
-        <div className="p-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-white/5 dark:border-white/10 dark:text-zinc-300 shrink-0">
+        <span className="text-muted-foreground shrink-0 flex items-center justify-center">
           {icon}
-        </div>
+        </span>
       )}
       <div className="min-w-0">
-        <h2 className="font-semibold text-zinc-900 dark:text-white text-sm tracking-tight truncate">
+        <h2 className="font-semibold text-foreground text-sm tracking-tight truncate">
           {title}
         </h2>
         {subtitle && (
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+          <p className="text-[11px] text-muted-foreground truncate">
             {subtitle}
           </p>
         )}
       </div>
     </div>
     {onClose && (
-      <button
+      <PineButton
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onClose}
-        className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+        className="h-7 w-7 shrink-0"
         title="Close"
+        aria-label="Close"
       >
         <X className="w-4 h-4" />
-      </button>
+      </PineButton>
     )}
   </div>
 );
@@ -129,7 +144,7 @@ export const SideSheetBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   ...props
 }) => (
   <div
-    className={cn("flex-1 overflow-y-auto px-5 py-4 space-y-6 text-xs", className)}
+    className={cn("flex-1 overflow-y-auto px-5 py-4 space-y-5 text-xs", className)}
     {...props}
   />
 );
@@ -140,7 +155,7 @@ export const SideSheetFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = (
 }) => (
   <div
     className={cn(
-      "p-4 border-t border-zinc-100 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.02] flex items-center justify-between shrink-0",
+      "px-5 py-3.5 border-t border-border bg-surface flex items-center justify-between shrink-0",
       className
     )}
     {...props}

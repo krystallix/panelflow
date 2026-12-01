@@ -26,6 +26,7 @@ import {
   Ruler,
   Save,
   Sliders,
+  Sparkles,
   Sun,
   Moon,
   Hash,
@@ -48,6 +49,7 @@ import {
   saveLocalAutoSave,
 } from "@/lib/indexed-db";
 import {
+  Badge,
   Button,
   Dropdown,
   DropdownItem,
@@ -139,6 +141,7 @@ export function TopToolbar() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [shortcutsQuery, setShortcutsQuery] = useState("");
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [isLocalSynced, setIsLocalSynced] = useState(true);
 
   const handleSaveToLocalStorage = useCallback(() => {
@@ -200,7 +203,7 @@ export function TopToolbar() {
     };
   }, [handleSaveToLocalStorage]);
 
-  const [activeMenu, setActiveMenu] = useState<"file" | "edit" | "view" | "mobile" | null>(
+  const [activeMenu, setActiveMenu] = useState<"file" | "help" | "mobile" | null>(
     null
   );
   const menuBarRef = useRef<HTMLDivElement>(null);
@@ -490,39 +493,39 @@ export function TopToolbar() {
   };
 
   const dropdownPanelClass =
-    "absolute top-full mt-1 left-0 z-50 rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white/98 dark:bg-[#111318]/98 p-1.5 shadow-xl dark:shadow-2xl backdrop-blur-xl text-xs before:content-[''] before:absolute before:-top-2 before:inset-x-0 before:h-2";
+    "absolute top-full mt-1.5 left-0 z-50 rounded-xl border border-border bg-surface p-1 text-surface-foreground shadow-overlay text-xs before:content-[''] before:absolute before:-top-2 before:inset-x-0 before:h-2";
   const dropdownItemClass =
-    "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white";
+    "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-secondary transition-colors cursor-pointer";
   const dropdownSectionLabelClass =
-    "px-2.5 py-1 text-[11px] font-sans uppercase tracking-wider text-[#64748b] dark:text-slate-500 font-medium";
-  const dropdownDividerClass = "my-1 border-t border-[#e2e8f0] dark:border-white/10";
-  const monoIconClass = "text-slate-600 dark:text-slate-400";
+    "px-2.5 pt-1.5 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground";
+  const dropdownDividerClass = "my-1 border-t border-border";
+  const monoIconClass = "text-muted-foreground";
 
   const renderTooltip = (label: string, align: "center" | "right" = "center") => (
     <span
       role="tooltip"
-      className={`pointer-events-none absolute top-full mt-2 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-xl ${
+      className={`pointer-events-none absolute top-full mt-2 z-50 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium opacity-0 scale-95 transition-all duration-100 group-hover/tip:opacity-100 group-hover/tip:scale-100 shadow-raised ${
         align === "right" ? "right-0" : "left-1/2 -translate-x-1/2"
-      } bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#161922] dark:text-zinc-200 dark:border-white/15`}
+      } bg-slate-900 text-slate-100 border-slate-800 dark:bg-[#171717] dark:text-zinc-200 dark:border-white/15`}
     >
       {label}
     </span>
   );
 
   return (
-    <header className="relative z-50 flex h-14 shrink-0 items-center justify-between border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#0c0e14]/95 px-3 sm:px-4 text-xs text-slate-800 dark:text-white shadow-sm dark:shadow-none backdrop-blur-xl select-none transition-colors duration-150">
-      {/* LEFT SECTION: Branding + File/Edit/View Menubar + Project Pill (RelayTest style) */}
-      <div className="flex items-center gap-2 sm:gap-3" ref={menuBarRef}>
+    <header className="relative z-50 flex h-14 shrink-0 items-center justify-between border-b border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#0a0a0a]/95 px-3 sm:px-4 text-xs text-slate-900 dark:text-white backdrop-blur-md select-none transition-colors duration-150">
+      {/* LEFT SECTION: Branding + File/Edit/View Menubar + Project Pill (RelayTest-2 style) */}
+      <div className="flex items-center gap-2 min-w-0" ref={menuBarRef}>
         {/* Mobile Parts Drawer Toggle Button */}
         <div className="relative group/tip md:hidden">
           <button
             type="button"
             onClick={toggleLeftSidebar}
             aria-label={leftSidebarOpen ? "Close Parts Drawer" : "Open Parts Drawer"}
-            className={`p-2 rounded-xl transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg transition-colors cursor-pointer ${
               leftSidebarOpen
-                ? "bg-slate-900 text-white dark:bg-white dark:text-black"
-                : "bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
             }`}
           >
             <Cpu className="h-4 w-4" />
@@ -531,16 +534,16 @@ export function TopToolbar() {
         </div>
 
         {/* Branding Logo + Name */}
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 bg-slate-100 border-slate-200 text-slate-900 dark:bg-zinc-800 dark:border-zinc-700 dark:text-white">
-            <Zap className="h-4 w-4" />
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 bg-slate-50 border-slate-200/90 text-slate-900 shadow-2xs dark:bg-zinc-900 dark:border-white/15 dark:text-white dark:shadow-xs">
+            <Zap className="h-3.5 w-3.5" />
           </div>
-          <span className="font-bold tracking-tight text-base hidden sm:inline text-slate-900 dark:text-white">
+          <span className="font-display font-semibold tracking-tight text-[15px] leading-none hidden sm:inline text-slate-900 dark:text-white">
             PanelFlow
           </span>
         </div>
 
-        <div className="hidden md:block h-4 w-[1px] mx-1 bg-slate-300 dark:bg-white/15" />
+        <div className="hidden md:block h-4 w-px mx-1 shrink-0 bg-slate-200 dark:bg-white/12" />
 
         {/* Mobile Hamburger / Quick Actions Menu */}
         <div className="relative group/tip md:hidden">
@@ -550,10 +553,10 @@ export function TopToolbar() {
               setActiveMenu(activeMenu === "mobile" ? null : "mobile")
             }
             aria-label="Menu"
-            className={`p-2 rounded-xl transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg transition-colors cursor-pointer ${
               activeMenu === "mobile"
-                ? "bg-slate-900 text-white dark:bg-white dark:text-black"
-                : "bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
             }`}
           >
             <Menu className="h-4 w-4" />
@@ -561,7 +564,7 @@ export function TopToolbar() {
           {activeMenu !== "mobile" && renderTooltip("Menu")}
 
           {activeMenu === "mobile" && (
-            <div className="absolute top-10 left-0 z-50 w-72 max-h-[80vh] overflow-y-auto rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white/98 dark:bg-[#111318]/98 p-2 shadow-2xl backdrop-blur-xl text-xs">
+            <div className="absolute top-10 left-0 z-50 w-72 max-h-[80vh] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-overlay text-xs text-surface-foreground">
               <div className="px-2 py-1 text-[11px] font-sans uppercase tracking-wider text-[#64748b] dark:text-slate-500 font-medium">
                 Active Project
               </div>
@@ -733,7 +736,7 @@ export function TopToolbar() {
               <div className={dropdownSectionLabelClass}>Units &amp; Theme</div>
               <div className="flex items-center gap-2 px-2 py-1">
                 <span className="text-[#64748b] dark:text-slate-400">Unit:</span>
-                <div className="flex rounded-md border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#171a21] p-0.5">
+                <div className="flex rounded-md border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#141414] p-0.5">
                   {units.map((u) => (
                     <button
                       key={u}
@@ -948,216 +951,65 @@ export function TopToolbar() {
             )}
           </div>
 
-          {/* EDIT MENU */}
+          {/* HELP MENU */}
           <div
             className="relative"
-            onMouseEnter={() => setActiveMenu("edit")}
-            onMouseLeave={() => setActiveMenu((prev) => (prev === "edit" ? null : prev))}
+            onMouseEnter={() => setActiveMenu("help")}
+            onMouseLeave={() => setActiveMenu((prev) => (prev === "help" ? null : prev))}
           >
             <button
               type="button"
               onClick={() =>
-                setActiveMenu(activeMenu === "edit" ? null : "edit")
+                setActiveMenu(activeMenu === "help" ? null : "help")
               }
               className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer ${
-                activeMenu === "edit"
+                activeMenu === "help"
                   ? "bg-slate-100 text-slate-900 dark:bg-white/15 dark:text-white"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/5"
               }`}
             >
-              <span>Edit</span>
+              <span>Help</span>
               <ChevronDown className="h-3 w-3 opacity-60" />
             </button>
 
-            {activeMenu === "edit" && (
-              <div className={`${dropdownPanelClass} w-64`}>
+            {activeMenu === "help" && (
+              <div className={`${dropdownPanelClass} w-56`}>
                 <button
                   type="button"
-                  disabled={selectedIds.length === 0 && !selected}
                   onClick={() => {
-                    copySelectedToClipboard();
+                    setShortcutsOpen(true);
                     setActiveMenu(null);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-40"
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-secondary transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Copy className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    Copy
+                    <Keyboard className={`h-3.5 w-3.5 ${monoIconClass}`} />
+                    Keyboard Shortcuts
                   </span>
-                  <span className="font-sans text-[11px] text-[#64748b] dark:text-slate-500">
-                    Ctrl+C
+                  <span className="font-mono text-[10px] text-subtle-foreground">
+                    ?
                   </span>
                 </button>
                 <button
                   type="button"
-                  disabled={clipboardItems.length === 0}
                   onClick={() => {
-                    pasteFromClipboard();
+                    setWhatsNewOpen(true);
                     setActiveMenu(null);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-40"
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-foreground hover:bg-secondary transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Copy className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    Paste
-                  </span>
-                  <span className="font-sans text-[11px] text-[#64748b] dark:text-slate-500">
-                    Ctrl+V
+                    <Sparkles className={`h-3.5 w-3.5 ${monoIconClass}`} />
+                    What&apos;s New
                   </span>
                 </button>
-                <div className="my-1 border-t border-[#e2e8f0] dark:border-white/10" />
-                <button
-                  type="button"
-                  disabled={!canUndo}
-                  onClick={() => {
-                    undo();
-                    setActiveMenu(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-40"
-                >
-                  <span className="flex items-center gap-2">
-                    <Undo2 className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    Undo
-                  </span>
-                  <span className="font-sans text-[11px] text-[#64748b] dark:text-slate-500">
-                    Ctrl+Z
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!canRedo}
-                  onClick={() => {
-                    redo();
-                    setActiveMenu(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-40"
-                >
-                  <span className="flex items-center gap-2">
-                    <Redo2 className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    Redo
-                  </span>
-                  <span className="font-sans text-[11px] text-[#64748b] dark:text-slate-500">
-                    Ctrl+Y
-                  </span>
-                </button>
-                <div className="my-1 border-t border-[#e2e8f0] dark:border-white/10" />
-                <button
-                  type="button"
-                  disabled={wires.length === 0}
-                  onClick={() => {
-                    autoRouteAllWires();
-                    setActiveMenu(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-40"
-                >
-                  <span className="flex items-center gap-2">
-                    <Network className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    Auto-Route All Wires via Ducts
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={wires.length === 0}
-                  onClick={() => {
-                    autoNumberWires();
-                    setActiveMenu(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-40"
-                >
-                  <span className="flex items-center gap-2">
-                    <Hash className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    Auto-Number Wires
-                  </span>
-                  <span className="font-sans text-[11px] text-[#64748b] dark:text-slate-500">
-                    Ctrl+Shift+N
-                  </span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* VIEW MENU */}
-          <div
-            className="relative"
-            onMouseEnter={() => setActiveMenu("view")}
-            onMouseLeave={() => setActiveMenu((prev) => (prev === "view" ? null : prev))}
-          >
-            <button
-              type="button"
-              onClick={() =>
-                setActiveMenu(activeMenu === "view" ? null : "view")
-              }
-              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer ${
-                activeMenu === "view"
-                  ? "bg-slate-100 text-slate-900 dark:bg-white/15 dark:text-white"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <span>View</span>
-              <ChevronDown className="h-3 w-3 opacity-60" />
-            </button>
-
-            {activeMenu === "view" && (
-              <div className={`${dropdownPanelClass} w-48`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewportMode("2d");
-                    setActiveMenu(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white"
-                >
-                  <span className="flex items-center gap-2">
-                    <Layers className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    2D Layout
-                  </span>
-                  {viewportMode === "2d" && (
-                    <span className="text-[#0f172a] dark:text-white text-xs">✓</span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewportMode("3d");
-                    setActiveMenu(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white"
-                >
-                  <span className="flex items-center gap-2">
-                    <Box className={`h-3.5 w-3.5 ${monoIconClass}`} />
-                    3D View
-                  </span>
-                  {viewportMode === "3d" && (
-                    <span className="text-[#0f172a] dark:text-white text-xs">✓</span>
-                  )}
-                </button>
-                <div className={dropdownDividerClass} />
-                <div className={dropdownSectionLabelClass}>
-                  Door Enclosure
-                </div>
-                {(["transparent", "open", "hidden"] as DoorMode[]).map((dm) => (
-                  <button
-                    key={dm}
-                    type="button"
-                    onClick={() => {
-                      setDoorMode(dm);
-                      setActiveMenu(null);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1 text-left capitalize text-[#0f172a] dark:text-slate-200 hover:bg-[#f1f5f9] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white"
-                  >
-                    <span>{dm}</span>
-                    {enclosure.doorMode === dm && (
-                      <span className="text-[#0f172a] dark:text-white text-xs">✓</span>
-                    )}
-                  </button>
-                ))}
               </div>
             )}
           </div>
         </nav>
 
-        {/* Active Project Pill (Editable, regular typeface) */}
-        <div className="hidden md:flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131620] px-3 py-1 text-xs transition-colors focus-within:border-slate-400 dark:focus-within:border-white/25">
+        {/* Active Project Pill (Editable, RelayTest-2 style) */}
+        <div className="hidden md:flex items-center gap-2 rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-xs transition-colors focus-within:border-ring">
           <FileCode2 className={`h-3.5 w-3.5 shrink-0 ${monoIconClass}`} />
           <input
             type="text"
@@ -1170,27 +1022,27 @@ export function TopToolbar() {
             }}
             aria-label="Project Name"
             placeholder="Untitled Project"
-            className="w-36 lg:w-48 bg-transparent text-xs font-normal text-slate-700 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none truncate"
+            className="w-36 lg:w-48 bg-transparent text-xs font-normal text-foreground placeholder:text-subtle-foreground focus:outline-none truncate"
           />
-          <span className="shrink-0 rounded-md bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium tracking-wider text-slate-600 dark:text-zinc-300">
+          <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted-foreground">
             .PFLOW
           </span>
         </div>
       </div>
 
-      {/* RIGHT SECTION: Borderless, Shadowless Monochrome Icon-Only Controls (RelayTest style) */}
+      {/* RIGHT SECTION: Monochrome Icon-Only Controls (RelayTest-2 style) */}
       <div className="flex items-center gap-1 sm:gap-1.5">
         {/* Viewport Switcher Group: [2D] / [3D] */}
-        <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-[#131620] p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg border border-border bg-muted p-0.5">
           <div className="relative group/tip">
             <button
               type="button"
               aria-label="2D Layout"
               onClick={() => setViewportMode("2d")}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 viewportMode === "2d"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-black shadow-xs"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/70 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -1202,10 +1054,10 @@ export function TopToolbar() {
               type="button"
               aria-label="3D View"
               onClick={() => setViewportMode("3d")}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 viewportMode === "3d"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-black shadow-xs"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/70 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
               }`}
             >
               <Box className="h-3.5 w-3.5" />
@@ -1215,17 +1067,17 @@ export function TopToolbar() {
         </div>
 
         {/* Unit Switcher Group (mm/cm/m) */}
-        <div className="hidden sm:flex items-center gap-0.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-[#131620] p-0.5">
+        <div className="hidden sm:flex items-center gap-0.5 rounded-lg border border-border bg-muted p-0.5">
           {units.map((u) => (
             <button
               key={u}
               type="button"
               onClick={() => setDisplayUnit(u)}
               title={`Display unit: ${u}`}
-              className={`rounded-lg px-2 py-1 font-sans text-xs transition-colors cursor-pointer ${
+              className={`rounded-md px-2 py-1 font-mono text-[11px] transition-colors cursor-pointer ${
                 displayUnit === u
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-black font-semibold shadow-xs"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/70 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10 font-medium"
+                  ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground hover:bg-secondary font-medium"
               }`}
             >
               {u}
@@ -1233,43 +1085,16 @@ export function TopToolbar() {
           ))}
         </div>
 
-        {/* Auto-Number Wires Icon Button (Borderless) */}
-        <div className="relative group/tip">
-          <button
-            type="button"
-            disabled={wires.length === 0}
-            onClick={() => autoNumberWires()}
-            aria-label="Auto-Number Wires (Ctrl+Shift+N)"
-            className="p-2 rounded-xl transition-colors cursor-pointer bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white disabled:opacity-35 disabled:pointer-events-none"
-          >
-            <Hash className="h-4 w-4" />
-          </button>
-          {renderTooltip("Auto-Number Wires (Ctrl+Shift+N)")}
-        </div>
-
-        {/* Keyboard Shortcuts Cheat Sheet Button */}
-        <div className="relative group/tip hidden sm:block">
-          <button
-            type="button"
-            onClick={() => setShortcutsOpen(true)}
-            aria-label="Keyboard Shortcuts (?)"
-            className="p-2 rounded-xl transition-colors cursor-pointer bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
-          >
-            <HelpCircle className="h-4 w-4" />
-          </button>
-          {renderTooltip("Keyboard Shortcuts (?)")}
-        </div>
-
-        {/* Right Inspector SideSheet Toggle Button (RelayTest style) */}
+        {/* Right Inspector SideSheet Toggle Button */}
         <div className="relative group/tip">
           <button
             type="button"
             onClick={toggleRightInspector}
             aria-label="Panel Inspector & BOM"
-            className={`p-2 rounded-xl transition-colors cursor-pointer ${
+            className={`h-8 w-8 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
               rightInspectorOpen
-                ? "bg-slate-900 text-white dark:bg-white dark:text-black"
-                : "bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
             }`}
           >
             <Sliders className="h-4 w-4" />
@@ -1277,18 +1102,18 @@ export function TopToolbar() {
           {renderTooltip("Panel Inspector & BOM")}
         </div>
 
-        {/* Save to LocalStorage Sync Icon Button (left of Dark Mode) */}
+        {/* Save to LocalStorage Sync Icon Button */}
         <div className="relative group/tip">
           <button
             type="button"
             onClick={handleSaveToLocalStorage}
             aria-label={isLocalSynced ? "Saved to LocalStorage" : "Save to LocalStorage"}
-            className="relative p-2 rounded-xl transition-colors cursor-pointer bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
+            className="relative h-8 w-8 rounded-lg transition-colors cursor-pointer flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary"
           >
             <span className="relative flex h-4 w-4 items-center justify-center">
               <Cloud className="h-4 w-4" />
               {isLocalSynced && (
-                <span className="absolute -bottom-0.5 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-white dark:bg-[#131620]">
+                <span className="absolute -bottom-0.5 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-background">
                   <Check className="h-2.5 w-2.5 stroke-[3] text-emerald-500" />
                 </span>
               )}
@@ -1299,13 +1124,13 @@ export function TopToolbar() {
           )}
         </div>
 
-        {/* Theme Toggle Icon Button (Borderless) */}
+        {/* Theme Toggle Icon Button */}
         <div className="relative group/tip hidden sm:block">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            className="p-2 rounded-xl transition-colors cursor-pointer bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
+            className="h-8 w-8 rounded-lg transition-colors cursor-pointer flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary"
           >
             {theme === "dark" ? (
               <Sun className="h-4 w-4" />
@@ -1322,7 +1147,7 @@ export function TopToolbar() {
             variant="primary"
             size="sm"
             onClick={() => setAuthModalOpen(true)}
-            className="rounded-xl font-semibold"
+            className="rounded-lg font-semibold"
           >
             <LogIn className="h-3.5 w-3.5" />
             <span>Login</span>
@@ -1339,9 +1164,9 @@ export function TopToolbar() {
                   type="button"
                   aria-label={user.name || user.email}
                   onClick={() => setAccountMenuOpen((o) => !o)}
-                  className="flex items-center gap-1 p-1 rounded-xl transition-colors cursor-pointer bg-white hover:bg-slate-100 text-slate-800 dark:bg-[#131620] dark:hover:bg-[#1c202e] dark:text-zinc-200 dark:hover:text-white"
+                  className="flex items-center gap-1 p-1 rounded-lg transition-colors cursor-pointer text-muted-foreground hover:text-foreground hover:bg-secondary"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-white dark:bg-white dark:text-black text-xs font-bold">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
                     {(user.name || user.email).charAt(0).toUpperCase()}
                   </span>
                   <ChevronDown className="h-3 w-3 opacity-60" />
@@ -1407,7 +1232,7 @@ export function TopToolbar() {
         >
           <ModalHeader
             title="Keyboard Shortcuts"
-            subtitle="Navigasi & aksi cepat PanelFlow"
+            subtitle="PanelFlow navigation & quick actions"
             icon={<Keyboard className="h-4 w-4 text-slate-600 dark:text-zinc-400" />}
             onClose={() => {
               setShortcutsOpen(false);
@@ -1421,11 +1246,11 @@ export function TopToolbar() {
               <input
                 type="text"
                 autoFocus
-                placeholder="Cari shortcut (misal: lock, group, save, wire)..."
+                placeholder="Search shortcuts (e.g. lock, group, save, wire)..."
                 value={shortcutsQuery}
                 onChange={(e) => setShortcutsQuery(e.target.value)}
                 onKeyDown={(e) => e.stopPropagation()}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0d111a] pl-8 pr-8 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 outline-none focus:border-slate-900 dark:focus:border-white/30 transition-colors select-text"
+                className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0f0f0f] pl-8 pr-8 py-2 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 outline-none focus:border-slate-900 dark:focus:border-white/30 transition-colors select-text"
               />
               {shortcutsQuery && (
                 <button
@@ -1441,21 +1266,21 @@ export function TopToolbar() {
 
             {(() => {
               const allShortcuts: Array<[string, string, string]> = [
-                ["Save ke LocalStorage", "Ctrl / Cmd + S", "simpan sync cloud"],
-                ["Undo / Redo", "Ctrl + Z / Ctrl + Y", "kembali batal history"],
-                ["Group Item Terpilih", "Ctrl + G", "gabung kelompok"],
-                ["Ungroup Item Terpilih", "Ctrl + Shift + G", "pisah kelompok"],
-                ["Lock / Unlock Item", "Ctrl / Cmd + L", "kunci buka"],
-                ["Rotate +90°", "R", "putar komponen"],
-                ["Duplicate / Copy / Paste", "Ctrl + D / C / V", "salin tempel duplikat"],
-                ["Multi-Select", "Shift + Click / Drag Box", "pilih banyak"],
-                ["Geser Halus (Nudge 1mm / 5mm)", "Arrow / Shift + Arrow", "panah pindah"],
-                ["Pan Canvas", "Space + Drag / Middle Click", "geser layar"],
-                ["Tarik Kabel Free-End", "Double-Click Canvas / Duct", "wire circle terminal"],
-                ["Batal Wiring / Clear Selection", "Esc / Klik Kanan", "cancel"],
-                ["Auto-Number Wires", "Ctrl + Shift + N", "nomor kabel"],
-                ["Hapus Item Terpilih", "Delete / Backspace", "remove hapus"],
-                ["Buka Panduan Shortcut", "?", "help bantuan"],
+                ["Save to LocalStorage", "Ctrl / Cmd + S", "save sync cloud"],
+                ["Undo / Redo", "Ctrl + Z / Ctrl + Y", "history revert"],
+                ["Group Selected Items", "Ctrl + G", "combine group"],
+                ["Ungroup Selected Items", "Ctrl + Shift + G", "split ungroup"],
+                ["Lock / Unlock Item", "Ctrl / Cmd + L", "lock unlock"],
+                ["Rotate +90°", "R", "rotate turn"],
+                ["Duplicate / Copy / Paste", "Ctrl + D / C / V", "copy paste clone"],
+                ["Multi-Select", "Shift + Click / Drag Box", "select multiple"],
+                ["Nudge Selected (1mm / 5mm)", "Arrow / Shift + Arrow", "move arrow"],
+                ["Pan Canvas", "Space + Drag / Middle Click", "pan move view"],
+                ["Draw Free-End Wire", "Double-Click Canvas / Duct", "wire circle terminal"],
+                ["Cancel Wiring / Clear Selection", "Esc / Right Click", "cancel clear"],
+                ["Auto-Number Wires", "Ctrl + Shift + N", "wire number"],
+                ["Delete Selected Items", "Delete / Backspace", "remove delete"],
+                ["Open Shortcuts Guide", "?", "help guide"],
               ];
               const q = shortcutsQuery.trim().toLowerCase();
               const filtered = q
@@ -1470,7 +1295,7 @@ export function TopToolbar() {
               if (filtered.length === 0) {
                 return (
                   <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500">
-                    Tidak ada shortcut yang cocok dengan &ldquo;{shortcutsQuery}&rdquo;
+                    No shortcuts matching &ldquo;{shortcutsQuery}&rdquo;
                   </div>
                 );
               }
@@ -1483,7 +1308,7 @@ export function TopToolbar() {
                       className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] px-3 py-1.5"
                     >
                       <span className="text-slate-700 dark:text-zinc-300">{label}</span>
-                      <kbd className="shrink-0 rounded bg-white dark:bg-[#0d111a] border border-slate-200 dark:border-white/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-800 dark:text-zinc-200">
+                      <kbd className="shrink-0 rounded bg-white dark:bg-[#0f0f0f] border border-slate-200 dark:border-white/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-800 dark:text-zinc-200">
                         {keys}
                       </kbd>
                     </div>
@@ -1491,6 +1316,52 @@ export function TopToolbar() {
                 </div>
               );
             })()}
+          </ModalBody>
+        </Modal>
+      )}
+      {whatsNewOpen && (
+        <Modal
+          isOpen={whatsNewOpen}
+          onClose={() => setWhatsNewOpen(false)}
+          maxWidthClassName="max-w-md"
+        >
+          <ModalHeader
+            title="What's New"
+            subtitle="PanelFlow latest updates & improvements"
+            icon={<Sparkles className="h-4 w-4 text-muted-foreground" />}
+            onClose={() => setWhatsNewOpen(false)}
+          />
+          <ModalBody>
+            <div className="max-h-[55vh] overflow-y-auto pr-0.5 space-y-3 text-xs">
+              <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display font-semibold text-foreground">
+                    Pine UI &amp; Workspace Layout Refresh
+                  </span>
+                  <Badge variant="neutral">v1.2</Badge>
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-muted-foreground leading-relaxed">
+                  <li>Upgraded all UI primitives to <code className="font-mono text-[11px] text-foreground">@risewise/pine-ui</code> with unified monochrome dark/light palette.</li>
+                  <li>Added floating SubToolbar, bottom StatusFooter, and floating Sheet Tabs capsule.</li>
+                  <li>Resizable &amp; collapsible Component Library sidebar with persistent width.</li>
+                  <li>Simplified default sheet naming (<code className="font-mono text-[11px] text-foreground">Sheet 1</code>, <code className="font-mono text-[11px] text-foreground">Sheet 2</code>) with instant inline rename.</li>
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display font-semibold text-foreground">
+                    CAD Wiring &amp; 1:1 Drilling Templates
+                  </span>
+                  <Badge variant="neutral">v1.1</Badge>
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-muted-foreground leading-relaxed">
+                  <li>Auto-route wires through cable ducts and auto-number wire tags (<code className="font-mono text-[11px] text-foreground">Ctrl+Shift+N</code>).</li>
+                  <li>Export 1:1 mounting plate &amp; door cutout drilling templates to DXF and SVG.</li>
+                  <li>Multi-sheet projects with drag-to-reorder tabs and cloud sync.</li>
+                </ul>
+              </div>
+            </div>
           </ModalBody>
         </Modal>
       )}

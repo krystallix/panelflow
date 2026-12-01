@@ -5,6 +5,8 @@ import {
   Box,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Cpu,
   FileUp,
@@ -22,7 +24,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { Button, Input } from "@/components/ui";
 import { CadPreviewThumbnail } from "@/components/ui/CadPreviewThumbnail";
 import { ComponentSvg2D } from "@/components/viewport/ComponentSvg2D";
 import { ImageToCadModal } from "@/components/modals/ImageToCadModal";
@@ -61,8 +64,6 @@ type TabId = "components" | "cad";
 const CATEGORY_ICONS: Record<ComponentCategory, React.ReactNode> = {
   "Protection & Switchgear": <Shield className="h-3.5 w-3.5 text-zinc-400 shrink-0" />,
   "Control & Automation": <Cpu className="h-3.5 w-3.5 text-zinc-400 shrink-0" />,
-  "Power & Distribution": <Zap className="h-3.5 w-3.5 text-zinc-400 shrink-0" />,
-  "Terminals & DIN Accessories": <Layers className="h-3.5 w-3.5 text-zinc-400 shrink-0" />,
   "Door & Panel Controls": <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400 shrink-0" />,
 };
 
@@ -130,8 +131,6 @@ export function LeftSidebar() {
     "Recent Symbols": true,
     "Protection & Switchgear": true,
     "Control & Automation": true,
-    "Power & Distribution": true,
-    "Terminals & DIN Accessories": true,
     "Door & Panel Controls": true,
     "My CAD Library": true,
   });
@@ -146,6 +145,61 @@ export function LeftSidebar() {
     tpl: ComponentTemplate;
     rect: DOMRect;
   } | null>(null);
+  const [paletteWidth, setPaletteWidth] = useState<number>(272);
+  const [isResizing, setIsResizing] = useState(false);
+  const widthRef = useRef(272);
+  const dragRef = useRef<{ startX: number; startWidth: number; moved: boolean } | null>(null);
+
+  useEffect(() => {
+    widthRef.current = paletteWidth;
+  }, [paletteWidth]);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("panelflow_palette_width"));
+      if (saved >= 200 && saved <= 460) {
+        setPaletteWidth(saved);
+        widthRef.current = saved;
+      }
+    } catch {
+      // storage unavailable
+    }
+  }, []);
+
+  const handleResizeStart = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { startX: e.clientX, startWidth: widthRef.current, moved: false };
+    setIsResizing(true);
+  };
+
+  const handleResizeMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (Math.abs(dx) > 3) drag.moved = true;
+    if (drag.moved) {
+      const next = Math.min(460, Math.max(200, Math.round(drag.startWidth + dx)));
+      setPaletteWidth(next);
+      widthRef.current = next;
+    }
+  };
+
+  const handleResizeEnd = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setIsResizing(false);
+    if (!drag) return;
+    if (!drag.moved) {
+      setLeftSidebarOpen(!leftSidebarOpen);
+    } else {
+      try {
+        window.localStorage.setItem("panelflow_palette_width", String(widthRef.current));
+      } catch {
+        // storage unavailable
+      }
+    }
+  };
 
   const hydratePartPreferences = usePanelStore((s) => s.hydratePartPreferences);
 
@@ -364,7 +418,7 @@ export function LeftSidebar() {
       e.preventDefault();
       const targetName =
         templateId === "tor-tht18" ? "Contactor Mitsubishi S-T10" : "Contactor Schneider LC1D09";
-      setTorNotice(`TOR harus dipasang pada ${targetName}. Tambahkan kontaktornya dulu.`);
+      setTorNotice(`TOR must be mounted on ${targetName}. Add the contactor first.`);
       setTimeout(() => setTorNotice(null), 2600);
       return;
     }
@@ -444,7 +498,7 @@ export function LeftSidebar() {
     if (!hasAvailableMountParent(templateId)) {
       const targetName =
         templateId === "tor-tht18" ? "Contactor Mitsubishi S-T10" : "Contactor Schneider LC1D09";
-      setTorNotice(`TOR harus dipasang pada ${targetName}. Tambahkan kontaktornya dulu.`);
+      setTorNotice(`TOR must be mounted on ${targetName}. Add the contactor first.`);
       setTimeout(() => setTorNotice(null), 2600);
       return;
     }
@@ -454,61 +508,84 @@ export function LeftSidebar() {
     }
   };
 
-  if (!leftSidebarOpen) {
-    return null;
-  }
-
   return (
     <>
-      <div
-        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] md:hidden"
-        onClick={() => setLeftSidebarOpen(false)}
-        aria-hidden="true"
-      />
-      <aside className="fixed inset-y-0 left-0 z-50 flex w-[86vw] max-w-[320px] flex-col border-r border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#0c0e14]/95 text-[#0f172a] dark:text-slate-200 shadow-2xl backdrop-blur-xl md:relative md:inset-y-auto md:left-auto md:z-auto md:w-[300px] md:max-w-none md:shrink-0 md:translate-x-0 md:shadow-none md:bg-white md:dark:bg-[#0c0e14]/90">
+      {leftSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden animate-in fade-in duration-200"
+          onClick={() => setLeftSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        style={{ ["--pw" as string]: `${paletteWidth}px` } as React.CSSProperties}
+        className={`fixed md:relative top-0 bottom-0 left-0 z-50 md:z-20 w-[85vw] max-w-[320px] md:max-w-none flex flex-col select-none h-dvh md:h-full overflow-hidden shadow-2xl md:shadow-none border-zinc-200/80 bg-white text-zinc-800 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-white ${
+          isResizing
+            ? "transition-none"
+            : "transition-[width,transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        } ${
+          leftSidebarOpen
+            ? "translate-x-0 opacity-100 md:w-[var(--pw)] border-r"
+            : "-translate-x-full md:translate-x-0 md:w-0 border-r-0 opacity-0 pointer-events-none"
+        }`}
+      >
+        <div
+          style={{ ["--pw" as string]: `${paletteWidth}px` } as React.CSSProperties}
+          className="flex flex-col h-full w-full md:w-[var(--pw)] shrink-0"
+        >
         {/* Mobile Drawer Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[#e2e8f0] dark:border-white/10 px-3 py-2 md:hidden">
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-200/80 dark:border-white/10 p-3 md:hidden">
           <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-slate-600 dark:text-zinc-400" />
-            <span className="text-xs font-semibold tracking-tight text-[#0f172a] dark:text-white">
-              Parts &amp; Library
+            <Layers className="h-4 w-4 text-zinc-400" />
+            <span className="font-display text-sm font-semibold tracking-tight text-foreground">
+              Component Library
             </span>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={() => setLeftSidebarOpen(false)}
             aria-label="Close Parts Drawer"
-            className="rounded-lg p-1.5 text-[#64748b] dark:text-slate-400 hover:bg-[#e2e8f0] dark:hover:bg-white/10 hover:text-[#0f172a] dark:hover:text-white"
+            title="Close"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
-        {/* Search Bar Pill */}
-      <div className="p-2.5 pb-2">
-        <div className="flex items-center gap-2 rounded-full border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] px-3 py-2 focus-within:border-[#cbd5e1] dark:focus-within:border-white/25 transition-colors shadow-xs">
-          <Search className="h-4 w-4 shrink-0 text-[#64748b] dark:text-slate-500" />
-          <input
+
+        {/* Desktop Sidebar Title */}
+        <div className="hidden md:flex items-center px-3.5 pt-3.5 pb-1 shrink-0">
+          <h2 className="font-display font-semibold text-[15px] tracking-tight text-foreground">
+            Component Library
+          </h2>
+        </div>
+
+        {/* Search Input (Pine UI) */}
+        <div className="px-3 pt-2 pb-2 shrink-0">
+          <Input
             type="text"
+            size="sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search parts, rails, symbols..."
-            className="w-full bg-transparent text-xs text-[#0f172a] dark:text-slate-100 placeholder:text-[#94a3b8] dark:placeholder:text-slate-500 focus:outline-none"
+            leftIcon={<Search className="h-3.5 w-3.5" />}
+            rightElement={
+              searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : undefined
+            }
           />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="text-[#64748b] dark:text-slate-500 hover:text-[#0f172a] dark:hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
-      </div>
 
       {/* Category Pill Switcher (Compact 2-tab: Parts & CAD) */}
-      <div className="px-2.5 pb-1.5">
-        <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#131620]/70 p-0.5">
+      <div className="px-3 pb-2 shrink-0">
+        <div className="grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-muted p-0.5">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -519,8 +596,8 @@ export function LeftSidebar() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center justify-center gap-1 rounded-md py-1 px-1 text-[11px] font-medium transition-all cursor-pointer truncate ${
                   active
-                    ? "bg-[#0f172a] text-white dark:bg-white dark:text-black shadow-xs font-semibold"
-                    : "text-[#64748b] dark:text-slate-400 hover:bg-[#e2e8f0] dark:hover:bg-white/5 hover:text-[#0f172a] dark:hover:text-slate-200"
+                    ? "bg-primary text-primary-foreground shadow-2xs font-semibold"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
                 <Icon className="h-3 w-3 shrink-0" />
@@ -719,7 +796,7 @@ export function LeftSidebar() {
                         draggable
                         onDragStart={(e) => handleCadLibraryDragStart(e, item)}
                         onDragEnd={() => setDraggedCadLibraryItem(null)}
-                        className="group relative flex flex-col justify-between rounded-xl border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#171a21] p-2 transition-all hover:border-sky-400 dark:hover:border-sky-400 cursor-grab active:cursor-grabbing"
+                        className="group relative flex flex-col justify-between rounded-xl border border-sky-200 dark:border-sky-500/30 bg-white dark:bg-[#141414] p-2 transition-all hover:border-sky-400 dark:hover:border-sky-400 cursor-grab active:cursor-grabbing"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center justify-between">
@@ -749,7 +826,7 @@ export function LeftSidebar() {
                             </div>
                           </div>
 
-                          <div className="mt-1.5 flex h-14 w-full items-center justify-center rounded-lg border border-sky-100 dark:border-white/5 bg-sky-50/40 dark:bg-[#0c0e14]/60 p-1.5">
+                          <div className="mt-1.5 flex h-14 w-full items-center justify-center rounded-lg border border-sky-100 dark:border-white/5 bg-sky-50/40 dark:bg-[#0a0a0a]/60 p-1.5">
                             <CadPreviewThumbnail
                               format={item.format}
                               rawText={item.rawText}
@@ -779,7 +856,7 @@ export function LeftSidebar() {
                                   setEditingLibraryId(null);
                                 }
                               }}
-                              className="mt-1.5 w-full rounded border border-sky-400 bg-white dark:bg-[#0c0e14] px-1.5 py-0.5 text-[12px] font-medium text-[#0f172a] dark:text-slate-100 focus:outline-none"
+                              className="mt-1.5 w-full rounded border border-sky-400 bg-white dark:bg-[#0a0a0a] px-1.5 py-0.5 text-[12px] font-medium text-[#0f172a] dark:text-slate-100 focus:outline-none"
                             />
                           ) : (
                             <div className="mt-1.5 truncate text-[12px] font-medium text-[#0f172a] dark:text-slate-100">
@@ -900,7 +977,7 @@ export function LeftSidebar() {
             })}
 
             {filteredComponents.length === 0 && filteredLibrary.length === 0 && (
-              <div className="rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#131620]/70 p-6 text-center text-xs text-[#94a3b8] dark:text-slate-500">
+              <div className="rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#0f0f0f]/70 p-6 text-center text-xs text-[#94a3b8] dark:text-slate-500">
                 No matching parts in library
               </div>
             )}
@@ -909,7 +986,7 @@ export function LeftSidebar() {
 
         {activeTab === "cad" && (
           <div className="space-y-3">
-            <div className="rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#131620]/70 p-3 space-y-2.5 shadow-xs">
+            <div className="rounded-xl border border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#0f0f0f]/70 p-3 space-y-2.5 shadow-xs">
               <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#64748b] dark:text-slate-400">
                 Custom CAD Importer
               </div>
@@ -923,7 +1000,7 @@ export function LeftSidebar() {
                   onChange={(e) =>
                     setCadImportUnit(e.target.value as CadImportUnit)
                   }
-                  className="w-full rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#171a21] px-2.5 py-1.5 font-sans text-xs text-[#0f172a] dark:text-slate-100 focus:border-[#0284c7] dark:focus:border-white/30 focus:outline-none"
+                  className="w-full rounded-lg border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#141414] px-2.5 py-1.5 font-sans text-xs text-[#0f172a] dark:text-slate-100 focus:border-[#0284c7] dark:focus:border-white/30 focus:outline-none"
                 >
                   <option value="mm">Millimeters (mm)</option>
                   <option value="cm">Centimeters (cm)</option>
@@ -932,7 +1009,7 @@ export function LeftSidebar() {
                 </select>
               </label>
 
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#cbd5e1] dark:border-white/15 bg-[#f8fafc] dark:bg-[#171a21] p-4 text-center transition-colors hover:border-[#0284c7] dark:hover:border-white/35">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#cbd5e1] dark:border-white/15 bg-[#f8fafc] dark:bg-[#141414] p-4 text-center transition-colors hover:border-[#0284c7] dark:hover:border-white/35">
                 <FileUp className="h-5 w-5 text-[#64748b] dark:text-slate-300" />
                 <span className="text-xs font-medium text-[#0f172a] dark:text-slate-200">
                   Upload .GLB / .GLTF / .OBJ / .DXF
@@ -969,12 +1046,12 @@ export function LeftSidebar() {
                     className={`rounded-lg border p-2 transition-colors cursor-pointer ${
                       selected?.kind === "cad" && selected.id === asset.id
                         ? "border-[#0284c7] bg-[#e0f2fe] text-[#0369a1] dark:border-white/35 dark:bg-[#343842]/50 dark:text-slate-200"
-                        : "border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#171a21] hover:border-[#cbd5e1] dark:hover:border-white/20"
+                        : "border-[#e2e8f0] dark:border-white/10 bg-white dark:bg-[#141414] hover:border-[#cbd5e1] dark:hover:border-white/20"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0c0e14] p-1">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#0a0a0a] p-1">
                           <CadPreviewThumbnail
                             format={asset.format}
                             rawText={asset.rawText}
@@ -1006,7 +1083,7 @@ export function LeftSidebar() {
                                   setEditingCadId(null);
                                 }
                               }}
-                              className="w-full rounded border border-sky-400 bg-white dark:bg-[#0c0e14] px-1.5 py-0.5 text-xs font-medium text-[#0f172a] dark:text-slate-100 focus:outline-none"
+                              className="w-full rounded border border-sky-400 bg-white dark:bg-[#0a0a0a] px-1.5 py-0.5 text-xs font-medium text-[#0f172a] dark:text-slate-100 focus:outline-none"
                             />
                           ) : (
                             <div className="truncate text-xs font-medium text-[#0f172a] dark:text-slate-200">
@@ -1057,7 +1134,7 @@ export function LeftSidebar() {
                         className={`flex-1 rounded-md py-1.5 font-sans text-[11px] font-semibold transition-colors ${
                           markingThis
                             ? "bg-amber-500 text-black font-bold"
-                            : "border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#0c0e14] text-[#334155] dark:text-slate-300 hover:border-[#cbd5e1] dark:hover:border-white/25"
+                            : "border border-[#e2e8f0] dark:border-white/10 bg-[#f1f5f9] dark:bg-[#0a0a0a] text-[#334155] dark:text-slate-300 hover:border-[#cbd5e1] dark:hover:border-white/25"
                         }`}
                       >
                         <MapPin className="mr-1 inline h-3.5 w-3.5" />
@@ -1096,7 +1173,31 @@ export function LeftSidebar() {
           </div>
         )}
       </div>
+      </div>
     </aside>
+
+    {/* Desktop Resize & Collapse Handle (RelayTest-2 style) */}
+    <button
+      type="button"
+      onPointerDown={handleResizeStart}
+      onPointerMove={handleResizeMove}
+      onPointerUp={handleResizeEnd}
+      onPointerCancel={handleResizeEnd}
+      style={{ left: leftSidebarOpen ? paletteWidth - 10 : 0 }}
+      className={`hidden md:flex fixed top-1/2 -translate-y-1/2 z-30 h-12 w-5 items-center justify-center rounded-md border border-zinc-200/90 bg-white text-zinc-600 shadow-sm hover:text-zinc-900 hover:bg-zinc-50 dark:border-white/15 dark:bg-[#0f0f0f] dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/10 touch-none select-none ${
+        isResizing
+          ? "transition-none cursor-ew-resize text-zinc-900 dark:text-white"
+          : "transition-[left,color,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-ew-resize"
+      }`}
+      title={leftSidebarOpen ? "Drag to resize · Click to hide" : "Click to show library"}
+      aria-label={leftSidebarOpen ? "Hide Component Library" : "Show Component Library"}
+    >
+      {leftSidebarOpen ? (
+        <ChevronLeft className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+      ) : (
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 stroke-[2.25]" />
+      )}
+    </button>
 
     {/* Floating Rich Popover Card on Part Hover (RelayTest style) */}
     {hoveredPart &&

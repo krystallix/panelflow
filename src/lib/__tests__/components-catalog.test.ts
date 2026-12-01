@@ -21,15 +21,6 @@ describe("monochrome CAD components-catalog", () => {
     "relay-socket-mk3p",
     "plc-compact",
     "vfd-15kw",
-    // Power & Distribution
-    "psu-24v",
-    "psu-24v-10a",
-    "dist-block-4p",
-    // Terminals & DIN Accessories
-    "terminal-block",
-    "terminal-n",
-    "terminal-pe",
-    "end-clamp",
     // Door & Panel Controls
     "pilot-lamp-red",
     "pilot-lamp-green",
@@ -129,15 +120,6 @@ describe("monochrome CAD components-catalog", () => {
     expect(vfdPins).toContain("L1");
     expect(vfdPins).toContain("U");
     expect(vfdPins).toContain("PE");
-
-    // Mean Well NDR-120-24 & NDR-240-24
-    expect(COMPONENT_CATALOG["psu-24v"].widthMm).toBe(40);
-    expect(COMPONENT_CATALOG["psu-24v-10a"].widthMm).toBe(63);
-
-    // Phoenix Contact UT 4 Terminal Block & CLIPFIX 35
-    expect(COMPONENT_CATALOG["terminal-block"].widthMm).toBe(6.2);
-    expect(COMPONENT_CATALOG["terminal-block"].heightMm).toBe(47.7);
-    expect(COMPONENT_CATALOG["end-clamp"].widthMm).toBe(9.5);
 
     // Door Controls
     expect(COMPONENT_CATALOG["pilot-lamp-red"].mountingType).toBe("door_cutout");
