@@ -165,9 +165,26 @@ function cloneSheet(sheet: PanelSheet): PanelSheet {
   return JSON.parse(JSON.stringify(sheet));
 }
 
+function normalizeLegacySheetName(name: string): string {
+  const trimmed = name.trim();
+  const m1 = trimmed.match(/^Sheet\s+(\d+)\s*\((?:Mounting Plate|Door Cutout|Schematic)\)$/i);
+  if (m1) return `Sheet ${m1[1]}`;
+  const m2 = trimmed.match(/^Sheet\s*\((?:Mounting Plate|Door Cutout|Schematic)\)(?:\s+(\d+))?$/i);
+  if (m2) return `Sheet ${m2[1] ?? "1"}`;
+  return name;
+}
+
 function nextSheetName(existingNames: string[]): string {
-  const used = new Set(existingNames.map((n) => n.trim().toLowerCase()));
-  let idx = 1;
+  const normalized = existingNames.map((n) => normalizeLegacySheetName(n).trim());
+  const used = new Set(normalized.map((n) => n.toLowerCase()));
+  let maxNum = 0;
+  for (const n of normalized) {
+    const m = n.match(/^Sheet\s+(\d+)$/i);
+    if (m) {
+      maxNum = Math.max(maxNum, Number(m[1]));
+    }
+  }
+  let idx = Math.max(maxNum + 1, existingNames.length + 1);
   while (used.has(`sheet ${idx}`)) {
     idx += 1;
   }
@@ -454,7 +471,10 @@ interface PanelStore {
   setDisplayUnit: (unit: LengthUnit) => void;
   setGridSnapMm: (snap: GridSnapMm) => void;
   setDoorMode: (mode: DoorMode) => void;
-  updateEnclosure: (partial: Partial<EnclosureConfig>) => void;
+  updateEnclosure: (
+    partial: Partial<EnclosureConfig>,
+    options?: { skipHistory?: boolean }
+  ) => void;
   updatePlateConfig: (partial: Partial<PlateConfig>) => void;
 
   // Wire Actions
@@ -478,7 +498,10 @@ interface PanelStore {
   moveSelectedItems: (dxMm: number, dyMm: number) => void;
   nudgeSelectedItems: (dxMm: number, dyMm: number) => void;
   deleteSelectedItems: () => void;
-  alignSelectedItems: (mode: "left" | "center" | "top") => void;
+  alignSelectedItems: (
+    mode: "left" | "center" | "right" | "top" | "middle" | "bottom"
+  ) => void;
+  distributeSelectedItems: (axis: "horizontal" | "vertical") => void;
   pushUndoSnapshot: () => void;
   setPinMarkingMode: (enabled: boolean, assetId?: string | null) => void;
 
@@ -1774,110 +1797,390 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
     });
   },
 
-  alignSelectedItems: (mode: "left" | "center" | "top") => {
-    const { sheets, activeSheetId, selectedIds, enclosure, plateConfig } = get();
-    if (selectedIds.length < 2) return;
+  alignSelectedItems: (mode) => {
+    const { sheets, activeSheetId, selectedIds, selected, enclosure, plateConfig } = get();
+    const effectiveSel = selectedIds.length > 0 ? selectedIds : selected ? [selected] : [];
+    if (effectiveSel.length === 0) return;
     const activeSheet = sheets.find((s) => s.id === activeSheetId);
     if (!activeSheet) return;
 
-    pushHistory(sheets);
-    const { widthMm: plateW, heightMm: plateH } = getBackplateDimensions(enclosure, plateConfig);
+    const { widthMm: plateW, heightMm: plateH } =
+      activeSheet.sheetType === "door-cutout"
+        ? { widthMm: Math.max(100, enclosure.widthMm), heightMm: Math.max(100, enclosure.heightMm) }
+        : getBackplateDimensions(enclosure, plateConfig);
 
-    type ItemRef = {
+    type MemberRef = {
       id: string;
-      kind: "component" | "cad";
+      kind: "component" | "cad" | "rail" | "duct";
       xMm: number;
       yMm: number;
-      wMm: number;
-      hMm: number;
       left: number;
-      center: number;
+      right: number;
       top: number;
+      bottom: number;
+      groupId?: string;
     };
 
-    const targets: ItemRef[] = [];
-    for (const sel of selectedIds) {
+    const members: MemberRef[] = [];
+    for (const sel of effectiveSel) {
       if (sel.kind === "component") {
         const c = activeSheet.components.find((x) => x.id === sel.id);
-        if (c) {
+        if (c && !c.locked) {
           const dims = getRotatedDimensions(c.widthMm, c.heightMm, c.rotationDeg ?? 0);
-          targets.push({
+          members.push({
             id: c.id,
             kind: "component",
             xMm: c.xMm,
             yMm: c.yMm,
-            wMm: dims.widthMm,
-            hMm: dims.heightMm,
             left: c.xMm - dims.widthMm / 2,
-            center: c.xMm,
+            right: c.xMm + dims.widthMm / 2,
             top: c.yMm + dims.heightMm / 2,
+            bottom: c.yMm - dims.heightMm / 2,
+            groupId: c.groupId,
           });
         }
       } else if (sel.kind === "cad") {
         const a = activeSheet.cadAssets.find((x) => x.id === sel.id);
-        if (a) {
+        if (a && !a.locked) {
           const eff = getEffectiveCadBounds(a);
           const rot = a.rotationDeg ?? 0;
           const dims = getRotatedDimensions(eff.widthMm, eff.heightMm, rot);
           const rotOffset = rotateLocalPoint(eff.offsetX, eff.offsetY, rot);
           const cx = a.xMm + rotOffset.xMm;
           const cy = a.yMm + rotOffset.yMm;
-          targets.push({
+          members.push({
             id: a.id,
             kind: "cad",
-            xMm: cx,
-            yMm: cy,
-            wMm: dims.widthMm,
-            hMm: dims.heightMm,
+            xMm: a.xMm,
+            yMm: a.yMm,
             left: cx - dims.widthMm / 2,
-            center: cx,
+            right: cx + dims.widthMm / 2,
             top: cy + dims.heightMm / 2,
+            bottom: cy - dims.heightMm / 2,
+            groupId: a.groupId,
+          });
+        }
+      } else if (sel.kind === "rail") {
+        const r = activeSheet.rails.find((x) => x.id === sel.id);
+        if (r && !r.locked) {
+          members.push({
+            id: r.id,
+            kind: "rail",
+            xMm: r.xMm,
+            yMm: r.yMm,
+            left: r.xMm - r.lengthMm / 2,
+            right: r.xMm + r.lengthMm / 2,
+            top: r.yMm + 17.5,
+            bottom: r.yMm - 17.5,
+            groupId: r.groupId,
+          });
+        }
+      } else if (sel.kind === "duct") {
+        const d = activeSheet.ducts.find((x) => x.id === sel.id);
+        if (d && !d.locked) {
+          members.push({
+            id: d.id,
+            kind: "duct",
+            xMm: d.xMm,
+            yMm: d.yMm,
+            left: d.xMm - d.widthMm / 2,
+            right: d.xMm + d.widthMm / 2,
+            top: d.yMm + d.heightMm / 2,
+            bottom: d.yMm - d.heightMm / 2,
+            groupId: d.groupId,
           });
         }
       }
     }
 
-    if (targets.length < 2) return;
+    if (members.length === 0) return;
 
-    const compPosMap = new Map<string, { x: number; y: number }>();
-    const cadPosMap = new Map<string, { x: number; y: number }>();
+    // Build rigid alignment units: items sharing a groupId move together as one bounding box
+    type AlignUnit = {
+      key: string;
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+      centerX: number;
+      centerY: number;
+      members: MemberRef[];
+    };
 
-    if (mode === "left") {
-      const minLeft = Math.min(...targets.map((t) => t.left));
-      for (const t of targets) {
-        const nextX = minLeft + t.wMm / 2;
-        const clamped = clampToBackplate(nextX, t.yMm, t.wMm, t.hMm, plateW, plateH);
-        if (t.kind === "component") compPosMap.set(t.id, { x: clamped.xMm, y: clamped.yMm });
-        else cadPosMap.set(t.id, { x: clamped.xMm, y: clamped.yMm });
+    const unitMap = new Map<string, MemberRef[]>();
+    for (const m of members) {
+      const key = m.groupId ? `group:${m.groupId}` : `item:${m.kind}:${m.id}`;
+      const list = unitMap.get(key);
+      if (list) list.push(m);
+      else unitMap.set(key, [m]);
+    }
+
+    const units: AlignUnit[] = Array.from(unitMap.entries()).map(([key, list]) => {
+      const left = Math.min(...list.map((m) => m.left));
+      const right = Math.max(...list.map((m) => m.right));
+      const top = Math.max(...list.map((m) => m.top));
+      const bottom = Math.min(...list.map((m) => m.bottom));
+      return {
+        key,
+        left,
+        right,
+        top,
+        bottom,
+        centerX: (left + right) / 2,
+        centerY: (top + bottom) / 2,
+        members: list,
+      };
+    });
+
+    const deltas = new Map<string, { dx: number; dy: number }>();
+
+    if (units.length === 1) {
+      // Single item or single group -> align the entire unit to the plate / door bounds
+      const u = units[0];
+      let dx = 0;
+      let dy = 0;
+      if (mode === "left") dx = -plateW / 2 - u.left;
+      else if (mode === "center") dx = 0 - u.centerX;
+      else if (mode === "right") dx = plateW / 2 - u.right;
+      else if (mode === "top") dy = plateH / 2 - u.top;
+      else if (mode === "middle") dy = 0 - u.centerY;
+      else if (mode === "bottom") dy = -plateH / 2 - u.bottom;
+
+      for (const m of u.members) {
+        deltas.set(`${m.kind}:${m.id}`, { dx, dy });
       }
-    } else if (mode === "center") {
-      const avgCenter = targets.reduce((sum, t) => sum + t.center, 0) / targets.length;
-      for (const t of targets) {
-        const clamped = clampToBackplate(avgCenter, t.yMm, t.wMm, t.hMm, plateW, plateH);
-        if (t.kind === "component") compPosMap.set(t.id, { x: clamped.xMm, y: clamped.yMm });
-        else cadPosMap.set(t.id, { x: clamped.xMm, y: clamped.yMm });
-      }
-    } else if (mode === "top") {
-      const maxTop = Math.max(...targets.map((t) => t.top));
-      for (const t of targets) {
-        const nextY = maxTop - t.hMm / 2;
-        const clamped = clampToBackplate(t.xMm, nextY, t.wMm, t.hMm, plateW, plateH);
-        if (t.kind === "component") compPosMap.set(t.id, { x: clamped.xMm, y: clamped.yMm });
-        else cadPosMap.set(t.id, { x: clamped.xMm, y: clamped.yMm });
+    } else {
+      // Multiple units (ungrouped items and/or multiple groups) -> align relative to selection bounds
+      const selLeft = Math.min(...units.map((u) => u.left));
+      const selRight = Math.max(...units.map((u) => u.right));
+      const selTop = Math.max(...units.map((u) => u.top));
+      const selBottom = Math.min(...units.map((u) => u.bottom));
+      const selCenterX = (selLeft + selRight) / 2;
+      const selCenterY = (selTop + selBottom) / 2;
+
+      for (const u of units) {
+        let dx = 0;
+        let dy = 0;
+        if (mode === "left") dx = selLeft - u.left;
+        else if (mode === "center") dx = selCenterX - u.centerX;
+        else if (mode === "right") dx = selRight - u.right;
+        else if (mode === "top") dy = selTop - u.top;
+        else if (mode === "middle") dy = selCenterY - u.centerY;
+        else if (mode === "bottom") dy = selBottom - u.bottom;
+
+        // Clamp unit within plate bounds
+        if (u.left + dx < -plateW / 2) dx = -plateW / 2 - u.left;
+        if (u.right + dx > plateW / 2) dx = plateW / 2 - u.right;
+        if (u.bottom + dy < -plateH / 2) dy = -plateH / 2 - u.bottom;
+        if (u.top + dy > plateH / 2) dy = plateH / 2 - u.top;
+
+        for (const m of u.members) {
+          deltas.set(`${m.kind}:${m.id}`, { dx, dy });
+        }
       }
     }
 
+    pushHistory(sheets);
     const updated = sheets.map((s) => {
       if (s.id !== activeSheetId) return s;
       return {
         ...s,
         components: s.components.map((c) => {
-          const pos = compPosMap.get(c.id);
-          return pos ? { ...c, xMm: pos.x, yMm: pos.y } : c;
+          const d = deltas.get(`component:${c.id}`);
+          return d ? { ...c, xMm: Number((c.xMm + d.dx).toFixed(2)), yMm: Number((c.yMm + d.dy).toFixed(2)) } : c;
         }),
         cadAssets: s.cadAssets.map((a) => {
-          const pos = cadPosMap.get(a.id);
-          return pos ? { ...a, xMm: pos.x, yMm: pos.y } : a;
+          const d = deltas.get(`cad:${a.id}`);
+          return d ? { ...a, xMm: Number((a.xMm + d.dx).toFixed(2)), yMm: Number((a.yMm + d.dy).toFixed(2)) } : a;
+        }),
+        rails: s.rails.map((r) => {
+          const d = deltas.get(`rail:${r.id}`);
+          return d ? { ...r, xMm: Number((r.xMm + d.dx).toFixed(2)), yMm: Number((r.yMm + d.dy).toFixed(2)) } : r;
+        }),
+        ducts: s.ducts.map((du) => {
+          const d = deltas.get(`duct:${du.id}`);
+          return d ? { ...du, xMm: Number((du.xMm + d.dx).toFixed(2)), yMm: Number((du.yMm + d.dy).toFixed(2)) } : du;
+        }),
+      };
+    });
+
+    const active = updated.find((s) => s.id === activeSheetId)!;
+    set({
+      sheets: updated,
+      canUndo: true,
+      canRedo: false,
+      ...syncActiveSheetProjection(active),
+    });
+  },
+
+  distributeSelectedItems: (axis) => {
+    const { sheets, activeSheetId, selectedIds } = get();
+    if (selectedIds.length < 3) return;
+    const activeSheet = sheets.find((s) => s.id === activeSheetId);
+    if (!activeSheet) return;
+
+    type MemberRef = {
+      id: string;
+      kind: "component" | "cad" | "rail" | "duct";
+      left: number;
+      right: number;
+      top: number;
+      bottom: number;
+      groupId?: string;
+    };
+
+    const members: MemberRef[] = [];
+    for (const sel of selectedIds) {
+      if (sel.kind === "component") {
+        const c = activeSheet.components.find((x) => x.id === sel.id);
+        if (c && !c.locked) {
+          const dims = getRotatedDimensions(c.widthMm, c.heightMm, c.rotationDeg ?? 0);
+          members.push({
+            id: c.id,
+            kind: "component",
+            left: c.xMm - dims.widthMm / 2,
+            right: c.xMm + dims.widthMm / 2,
+            top: c.yMm + dims.heightMm / 2,
+            bottom: c.yMm - dims.heightMm / 2,
+            groupId: c.groupId,
+          });
+        }
+      } else if (sel.kind === "cad") {
+        const a = activeSheet.cadAssets.find((x) => x.id === sel.id);
+        if (a && !a.locked) {
+          const eff = getEffectiveCadBounds(a);
+          const rot = a.rotationDeg ?? 0;
+          const dims = getRotatedDimensions(eff.widthMm, eff.heightMm, rot);
+          const rotOffset = rotateLocalPoint(eff.offsetX, eff.offsetY, rot);
+          const cx = a.xMm + rotOffset.xMm;
+          const cy = a.yMm + rotOffset.yMm;
+          members.push({
+            id: a.id,
+            kind: "cad",
+            left: cx - dims.widthMm / 2,
+            right: cx + dims.widthMm / 2,
+            top: cy + dims.heightMm / 2,
+            bottom: cy - dims.heightMm / 2,
+            groupId: a.groupId,
+          });
+        }
+      } else if (sel.kind === "rail") {
+        const r = activeSheet.rails.find((x) => x.id === sel.id);
+        if (r && !r.locked) {
+          members.push({
+            id: r.id,
+            kind: "rail",
+            left: r.xMm - r.lengthMm / 2,
+            right: r.xMm + r.lengthMm / 2,
+            top: r.yMm + 17.5,
+            bottom: r.yMm - 17.5,
+            groupId: r.groupId,
+          });
+        }
+      } else if (sel.kind === "duct") {
+        const d = activeSheet.ducts.find((x) => x.id === sel.id);
+        if (d && !d.locked) {
+          members.push({
+            id: d.id,
+            kind: "duct",
+            left: d.xMm - d.widthMm / 2,
+            right: d.xMm + d.widthMm / 2,
+            top: d.yMm + d.heightMm / 2,
+            bottom: d.yMm - d.heightMm / 2,
+            groupId: d.groupId,
+          });
+        }
+      }
+    }
+
+    const unitMap = new Map<string, MemberRef[]>();
+    for (const m of members) {
+      const key = m.groupId ? `group:${m.groupId}` : `item:${m.kind}:${m.id}`;
+      const list = unitMap.get(key);
+      if (list) list.push(m);
+      else unitMap.set(key, [m]);
+    }
+
+    const units = Array.from(unitMap.entries()).map(([key, list]) => {
+      const left = Math.min(...list.map((m) => m.left));
+      const right = Math.max(...list.map((m) => m.right));
+      const top = Math.max(...list.map((m) => m.top));
+      const bottom = Math.min(...list.map((m) => m.bottom));
+      return {
+        key,
+        left,
+        right,
+        top,
+        bottom,
+        width: right - left,
+        height: top - bottom,
+        centerX: (left + right) / 2,
+        centerY: (top + bottom) / 2,
+        members: list,
+      };
+    });
+
+    if (units.length < 3) return;
+
+    const deltas = new Map<string, { dx: number; dy: number }>();
+
+    if (axis === "horizontal") {
+      units.sort((a, b) => a.centerX - b.centerX);
+      const first = units[0];
+      const last = units[units.length - 1];
+      const totalSpan = last.right - first.left;
+      const totalWidths = units.reduce((sum, u) => sum + u.width, 0);
+      const gap = (totalSpan - totalWidths) / (units.length - 1);
+
+      let cursorLeft = first.right + gap;
+      for (let i = 1; i < units.length - 1; i++) {
+        const u = units[i];
+        const dx = cursorLeft - u.left;
+        for (const m of u.members) {
+          deltas.set(`${m.kind}:${m.id}`, { dx, dy: 0 });
+        }
+        cursorLeft += u.width + gap;
+      }
+    } else {
+      // Vertical: sort top-to-bottom (highest centerY first)
+      units.sort((a, b) => b.centerY - a.centerY);
+      const first = units[0];
+      const last = units[units.length - 1];
+      const totalSpan = first.top - last.bottom;
+      const totalHeights = units.reduce((sum, u) => sum + u.height, 0);
+      const gap = (totalSpan - totalHeights) / (units.length - 1);
+
+      let cursorTop = first.bottom - gap;
+      for (let i = 1; i < units.length - 1; i++) {
+        const u = units[i];
+        const dy = cursorTop - u.top;
+        for (const m of u.members) {
+          deltas.set(`${m.kind}:${m.id}`, { dx: 0, dy });
+        }
+        cursorTop -= u.height + gap;
+      }
+    }
+
+    pushHistory(sheets);
+    const updated = sheets.map((s) => {
+      if (s.id !== activeSheetId) return s;
+      return {
+        ...s,
+        components: s.components.map((c) => {
+          const d = deltas.get(`component:${c.id}`);
+          return d ? { ...c, xMm: Number((c.xMm + d.dx).toFixed(2)), yMm: Number((c.yMm + d.dy).toFixed(2)) } : c;
+        }),
+        cadAssets: s.cadAssets.map((a) => {
+          const d = deltas.get(`cad:${a.id}`);
+          return d ? { ...a, xMm: Number((a.xMm + d.dx).toFixed(2)), yMm: Number((a.yMm + d.dy).toFixed(2)) } : a;
+        }),
+        rails: s.rails.map((r) => {
+          const d = deltas.get(`rail:${r.id}`);
+          return d ? { ...r, xMm: Number((r.xMm + d.dx).toFixed(2)), yMm: Number((r.yMm + d.dy).toFixed(2)) } : r;
+        }),
+        ducts: s.ducts.map((du) => {
+          const d = deltas.get(`duct:${du.id}`);
+          return d ? { ...du, xMm: Number((du.xMm + d.dx).toFixed(2)), yMm: Number((du.yMm + d.dy).toFixed(2)) } : du;
         }),
       };
     });
@@ -1928,9 +2231,11 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
     });
   },
 
-  updateEnclosure: (partial) => {
+  updateEnclosure: (partial, options) => {
     const { sheets, activeSheetId } = get();
-    pushHistory(sheets);
+    if (!options?.skipHistory) {
+      pushHistory(sheets);
+    }
     const updated = sheets.map((s) => {
       if (s.id !== activeSheetId) return s;
       const nextEnclosure = { ...s.enclosure, ...partial };
@@ -1953,8 +2258,7 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
     const active = updated.find((s) => s.id === activeSheetId)!;
     set({
       sheets: updated,
-      canUndo: true,
-      canRedo: false,
+      ...(options?.skipHistory ? {} : { canUndo: true, canRedo: false }),
       ...syncActiveSheetProjection(active),
     });
   },
@@ -4132,15 +4436,19 @@ export const usePanelStore = create<PanelStore>((set, get) => ({
   loadProjectState: (params) => {
     if (!params.sheets || params.sheets.length === 0) return;
     historyStack = { past: [], future: [] };
+    const normalizedSheets = params.sheets.map((s) => ({
+      ...s,
+      name: normalizeLegacySheetName(s.name),
+    }));
     const validActiveId =
       params.activeSheetId &&
-      params.sheets.some((s) => s.id === params.activeSheetId)
+      normalizedSheets.some((s) => s.id === params.activeSheetId)
         ? params.activeSheetId
-        : params.sheets[0].id;
-    const active = params.sheets.find((s) => s.id === validActiveId)!;
+        : normalizedSheets[0].id;
+    const active = normalizedSheets.find((s) => s.id === validActiveId)!;
 
     set({
-      sheets: params.sheets,
+      sheets: normalizedSheets,
       activeSheetId: validActiveId,
       displayUnit: params.displayUnit ?? get().displayUnit,
       gridSnapMm: params.gridSnapMm ?? get().gridSnapMm,

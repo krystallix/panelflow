@@ -805,4 +805,77 @@ describe("usePanelStore - Default 2D & Context Menu Actions", () => {
     expect(state.rails.find((r) => r.id === rail.id)?.groupId).toBeUndefined();
     expect(state.ducts.find((d) => d.id === duct.id)?.groupId).toBeUndefined();
   });
+
+  it("increments sheet names across different sheet types and normalizes legacy sheet names", () => {
+    const store = usePanelStore.getState();
+    // Simulate a legacy auto-saved sheet with parenthetical type suffix
+    const legacySheet = {
+      ...store.sheets[0],
+      name: "Sheet 1 (Mounting Plate)",
+    };
+    store.loadProjectState({ sheets: [legacySheet], activeSheetId: legacySheet.id });
+
+    expect(usePanelStore.getState().sheets[0].name).toBe("Sheet 1");
+
+    store.addSheet("door-cutout");
+    store.addSheet("schematic");
+    store.addSheet("mounting-plate");
+
+    const names = usePanelStore.getState().sheets.map((s) => s.name);
+    expect(names).toEqual(["Sheet 1", "Sheet 2", "Sheet 3", "Sheet 4"]);
+  });
+
+  it("undoes door cutout drag/resize in a single step when skipHistory is used during drag frames", () => {
+    const store = usePanelStore.getState();
+    store.addSheet("door-cutout");
+    const initialWidth = usePanelStore.getState().enclosure.widthMm;
+
+    // Simulate pointerdown snapshot + 40 drag pointermove frames
+    store.pushUndoSnapshot();
+    for (let i = 1; i <= 40; i++) {
+      store.updateEnclosure({ widthMm: initialWidth + i * 5 }, { skipHistory: true });
+    }
+    expect(usePanelStore.getState().enclosure.widthMm).toBe(initialWidth + 200);
+
+    // A single undo must restore the exact pre-drag door width
+    store.undo();
+    expect(usePanelStore.getState().enclosure.widthMm).toBe(initialWidth);
+  });
+
+  it("supports vertical align, horizontal/vertical distribute, and group-preserving alignment", () => {
+    const store = usePanelStore.getState();
+    store.resetToDefaultProject();
+    store.addSheet("door-cutout");
+
+    // Add 3 pilot lamps at uneven positions
+    store.addComponent("pilot-lamp-red", undefined, { xMm: -150, yMm: 100 });
+    store.addComponent("pilot-lamp-green", undefined, { xMm: -90, yMm: 40 });
+    store.addComponent("pilot-lamp-red", undefined, { xMm: 150, yMm: -80 });
+
+    const comps = usePanelStore.getState().components;
+    expect(comps).toHaveLength(3);
+    const ids = comps.map((c) => ({ kind: "component" as const, id: c.id }));
+    store.setSelectedIds(ids);
+
+    // 1. Vertical middle align -> all 3 lamps share the same center Y
+    store.alignSelectedItems("middle");
+    const afterMiddle = usePanelStore.getState().components;
+    expect(afterMiddle[0].yMm).toBeCloseTo(afterMiddle[1].yMm, 1);
+    expect(afterMiddle[1].yMm).toBeCloseTo(afterMiddle[2].yMm, 1);
+
+    // 2. Distribute horizontally -> middle lamp is centered evenly between -150 and +150 => x = 0
+    store.distributeSelectedItems("horizontal");
+    const afterDistH = usePanelStore.getState().components;
+    const sortedX = [...afterDistH].sort((a, b) => a.xMm - b.xMm);
+    expect(sortedX[1].xMm).toBeCloseTo(0, 1);
+
+    // 3. Group all 3 lamps and align the group to the top of the door -> relative X spacing preserved!
+    store.groupSelectedItems();
+    const beforeGroupAlign = usePanelStore.getState().components.map((c) => c.xMm);
+    store.alignSelectedItems("top");
+    const afterGroupAlign = usePanelStore.getState().components;
+    expect(afterGroupAlign.map((c) => c.xMm)).toEqual(beforeGroupAlign);
+    // All 3 lamps moved up together to the top edge of the door (heightMm=800 -> top=400, lamp h=30 -> y=385)
+    expect(afterGroupAlign[0].yMm).toBeCloseTo(385, 1);
+  });
 });

@@ -350,10 +350,14 @@ export function TopToolbar() {
       } else if (key === "o") {
         e.preventDefault();
         openPflowInputRef.current?.click();
-      } else if (key === "z" && !e.shiftKey) {
+      } else if ((key === "z" || e.code === "KeyZ") && !e.shiftKey) {
         e.preventDefault();
         undo();
-      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+      } else if (
+        key === "y" ||
+        e.code === "KeyY" ||
+        ((key === "z" || e.code === "KeyZ") && e.shiftKey)
+      ) {
         e.preventDefault();
         redo();
       }
@@ -1267,7 +1271,7 @@ export function TopToolbar() {
             {(() => {
               const allShortcuts: Array<[string, string, string]> = [
                 ["Save to LocalStorage", "Ctrl / Cmd + S", "save sync cloud"],
-                ["Undo / Redo", "Ctrl + Z / Ctrl + Y", "history revert"],
+                ["Undo / Redo", "Ctrl / Cmd + Z / Shift + Z", "history revert"],
                 ["Group Selected Items", "Ctrl + G", "combine group"],
                 ["Ungroup Selected Items", "Ctrl + Shift + G", "split ungroup"],
                 ["Lock / Unlock Item", "Ctrl / Cmd + L", "lock unlock"],

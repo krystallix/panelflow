@@ -35,6 +35,7 @@ export interface ExclusionZone {
   yMm: number; // bottom edge
   widthMm: number;
   heightMm: number;
+  locked?: boolean;
 }
 
 export interface DoorCutoutLayoutSpec {
@@ -305,11 +306,10 @@ export function computeDoorCutouts(
     }
   }
 
-  const exclusionZones = computeDoorExclusionZones(
-    doorWidthMm,
-    doorHeightMm,
-    hingeSide
-  );
+  const exclusionZones: ExclusionZone[] =
+    enclosure.doorExclusionZones && enclosure.doorExclusionZones.length > 0
+      ? enclosure.doorExclusionZones.map((z) => ({ ...z }))
+      : computeDoorExclusionZones(doorWidthMm, doorHeightMm, hingeSide);
 
   // Validate exclusion zone violations
   const violations: Array<{

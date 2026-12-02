@@ -7,7 +7,7 @@ import type {
   WireDuct,
 } from "@/types/panel";
 
-export type PlateAlignEdge = "top" | "bottom" | "left" | "right";
+export type PlateAlignEdge = "top" | "middle" | "bottom" | "left" | "center" | "right";
 export type RailAlignEdge = "left" | "center" | "right";
 
 interface RectBox {
@@ -30,10 +30,14 @@ export function computeAlignToPlatePosition(
   switch (edge) {
     case "top":
       return { xMm: currentXMm, yMm: plateHeightMm / 2 - itemHeightMm / 2 };
+    case "middle":
+      return { xMm: currentXMm, yMm: 0 };
     case "bottom":
       return { xMm: currentXMm, yMm: -plateHeightMm / 2 + itemHeightMm / 2 };
     case "left":
       return { xMm: -plateWidthMm / 2 + itemWidthMm / 2, yMm: currentYMm };
+    case "center":
+      return { xMm: 0, yMm: currentYMm };
     case "right":
       return { xMm: plateWidthMm / 2 - itemWidthMm / 2, yMm: currentYMm };
   }

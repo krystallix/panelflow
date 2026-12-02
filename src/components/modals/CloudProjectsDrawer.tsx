@@ -242,7 +242,7 @@ export function CloudProjectsDrawer() {
                 key={proj.id}
                 className={`flex items-center justify-between rounded-xl border p-3 transition-colors ${
                   isActive
-                    ? "border-sky-400 dark:border-sky-500/50 bg-sky-50/60 dark:bg-sky-500/10"
+                    ? "border-border-strong bg-secondary/70"
                     : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#141414]"
                 }`}
               >
@@ -252,7 +252,7 @@ export function CloudProjectsDrawer() {
                       {proj.name}
                     </span>
                     {isActive && (
-                      <Badge variant="blue" className="font-sans text-[9px]">
+                      <Badge variant="neutral" className="font-mono text-[9px]">
                         ACTIVE
                       </Badge>
                     )}

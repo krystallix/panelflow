@@ -13,6 +13,17 @@ export interface PlateConfig {
   manualHeightMm: number;
 }
 
+export interface DoorExclusionZoneConfig {
+  id: string;
+  name: string;
+  type: "hinge" | "handle";
+  xMm: number; // left edge relative to door left (0..doorWidthMm)
+  yMm: number; // bottom edge relative to door bottom (0..doorHeightMm)
+  widthMm: number;
+  heightMm: number;
+  locked?: boolean;
+}
+
 export interface EnclosureConfig {
   widthMm: number;
   heightMm: number;
@@ -23,6 +34,8 @@ export interface EnclosureConfig {
   doorMode: DoorMode;
   doorHingeSide?: "left" | "right";
   doorThicknessMm?: number;
+  doorExclusionZones?: DoorExclusionZoneConfig[];
+  doorLocked?: boolean;
   plateMode?: PlateMode;
   manualPlateWidthMm?: number;
   manualPlateHeightMm?: number;

@@ -198,4 +198,50 @@ describe("door-cutout engine", () => {
     expect(svg).toContain("stroke-dasharray");
     expect(svg).toContain("</svg>");
   });
+
+  it("uses custom moved, resized, and locked doorExclusionZones from enclosure config", () => {
+    const customEnclosure: EnclosureConfig = {
+      ...mockEnclosure,
+      doorLocked: true,
+      doorExclusionZones: [
+        {
+          id: "hinge-top",
+          name: "Top Hinge Zone (Left)",
+          type: "hinge",
+          xMm: 100,
+          yMm: 500,
+          widthMm: 60,
+          heightMm: 100,
+          locked: true,
+        },
+        {
+          id: "handle-lock",
+          name: "Handle / Latch Zone (Right)",
+          type: "handle",
+          xMm: 500,
+          yMm: 300,
+          widthMm: 55,
+          heightMm: 130,
+          locked: false,
+        },
+      ],
+    };
+
+    const spec = computeDoorCutouts(customEnclosure, mockComponents);
+    expect(spec.exclusionZones).toHaveLength(2);
+    expect(spec.exclusionZones[0]).toMatchObject({
+      id: "hinge-top",
+      xMm: 100,
+      yMm: 500,
+      widthMm: 60,
+      heightMm: 100,
+      locked: true,
+    });
+    expect(spec.exclusionZones[1]).toMatchObject({
+      id: "handle-lock",
+      widthMm: 55,
+      heightMm: 130,
+      locked: false,
+    });
+  });
 });

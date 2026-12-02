@@ -216,10 +216,10 @@ export function RightInspector() {
           </div>
 
       {activeSheetType === "door-cutout" && doorCutoutSpec && (
-        <div className={`${cardClass} space-y-3 border-amber-500/20`}>
-          <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-white/10 pb-2">
-            <span className="font-semibold text-xs text-[#0f172a] dark:text-white flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500 inline-block" />
+        <div className={`${cardClass} space-y-3`}>
+          <div className="flex items-center justify-between border-b border-border pb-2">
+            <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-foreground inline-block" />
               Door Drilling Inspector
             </span>
             <span className="font-sans text-[11px] text-[#64748b] dark:text-slate-400">
@@ -367,12 +367,12 @@ export function RightInspector() {
       {!selected && selectedIds.length <= 1 && (
         <div className="space-y-3 text-xs text-[#64748b] dark:text-slate-400">
           {activeSheetType === "door-cutout" && doorCutoutSpec && (
-            <div className={`${cardClass} space-y-3 border-sky-500/30 bg-sky-500/5`}>
-              <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-white/10 pb-2">
-                <span className="font-sans text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+            <div className={`${cardClass} space-y-3 bg-muted/40`}>
+              <div className="flex items-center justify-between border-b border-border pb-2">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
                   Door Cutout &amp; Drilling Mal
                 </span>
-                <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-sans text-[11px] font-bold text-sky-600 dark:text-sky-300">
+                <span className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
                   {doorCutoutSpec.cutouts.length} Cutouts
                 </span>
               </div>
@@ -982,8 +982,8 @@ export function RightInspector() {
                 title="Save to My CAD Library"
                 className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors flex items-center gap-1 ${
                   savedToLibToast
-                    ? "bg-emerald-500 text-white"
-                    : "border border-sky-500/40 text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border text-foreground hover:bg-secondary"
                 }`}
               >
                 {savedToLibToast ? "✓ Saved" : "Save to Lib"}
@@ -1078,7 +1078,7 @@ export function RightInspector() {
                 }
                 className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
                   (cad.lockAspectRatio ?? false)
-                    ? "bg-sky-500/10 text-sky-500 border border-sky-500/20"
+                    ? "bg-secondary text-foreground border border-border"
                     : "bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border border-[#cbd5e1] dark:border-white/10"
                 }`}
                 title={
@@ -1224,7 +1224,7 @@ export function RightInspector() {
                   }
                   className={`rounded border px-1.5 py-0.5 font-sans text-[10px] transition-colors ${
                     Math.abs(crop.top - presetMm) < 0.01
-                      ? "border-sky-500 bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold"
+                      ? "border-foreground bg-primary text-primary-foreground font-semibold"
                       : "border-[#e2e8f0] dark:border-white/10 text-[#64748b] dark:text-slate-400 hover:border-sky-400"
                   }`}
                 >
@@ -1422,7 +1422,7 @@ export function RightInspector() {
             }
             className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 font-sans text-xs font-medium transition-colors ${
               isPinMarkingMode && activeMarkingAssetId === cad.id
-                ? "bg-amber-500 text-black font-semibold"
+                ? "bg-primary text-primary-foreground font-semibold"
                 : "border border-[#e2e8f0] dark:border-white/10 bg-[#f8fafc] dark:bg-[#070707] text-[#0f172a] dark:text-slate-200 hover:border-[#cbd5e1] dark:hover:border-white/25"
             }`}
           >

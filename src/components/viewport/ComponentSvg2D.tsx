@@ -165,7 +165,7 @@ export function ComponentSvg2D({
   const cy = y + h / 2;
   const id = comp.templateId;
   const isRoundDoor = ROUND_DOOR_IDS.has(id);
-  const strokeMain = isSelected ? "#0284c7" : "#0f172a";
+  const strokeMain = isSelected ? "#0f0f0f" : "#0f172a";
   const strokeSub = "#475569";
   const strokeLight = "#94a3b8";
 

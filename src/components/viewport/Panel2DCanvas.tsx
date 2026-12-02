@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
-  ChevronsLeftRight,
   Circle,
+  DraftingCompass,
   Grid,
   Hand,
   Hash,
@@ -315,7 +315,7 @@ function Component2DSymbol({
           width={comp.widthMm + 2.4}
           height={comp.heightMm + 2.4}
           fill="none"
-          stroke={comp.locked ? "#f59e0b" : "#0284c7"}
+          stroke={comp.locked ? "#f59e0b" : isDark ? "#ffffff" : "#0f0f0f"}
           strokeWidth={0.55}
           strokeOpacity={0.85}
           strokeDasharray="2,1.5"
@@ -378,7 +378,9 @@ function Component2DSymbol({
           rx={1.5}
           fill={
             isSelected
-              ? "#0284c7"
+              ? isDark
+                ? "#ffffff"
+                : "#0f0f0f"
               : isDark
               ? "#0f172a"
               : "#ffffff"
@@ -386,7 +388,9 @@ function Component2DSymbol({
           fillOpacity={isSelected ? 0.96 : 0.92}
           stroke={
             isSelected
-              ? "#0369a1"
+              ? isDark
+                ? "#e5e5e5"
+                : "#0f0f0f"
               : isDark
               ? "#475569"
               : "#cbd5e1"
@@ -401,7 +405,7 @@ function Component2DSymbol({
           fontSize={tagPlacement.fontSize}
           fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
           fontWeight={700}
-          fill={isSelected ? "#ffffff" : isDark ? "#f8fafc" : "#0f172a"}
+          fill={isSelected ? (isDark ? "#0a0a0a" : "#ffffff") : isDark ? "#f8fafc" : "#0f172a"}
         >
           {tagPlacement.text}
         </text>
@@ -611,7 +615,9 @@ function CadAsset2DSymbol({
         const strokeColor = isMarkingThis
           ? "#f59e0b"
           : isSelected
-          ? "#0284c7"
+          ? isDark
+            ? "#ffffff"
+            : "#0f0f0f"
           : isShape
           ? "#0f172a"
           : "#94a3b8";
@@ -686,7 +692,7 @@ function CadAsset2DSymbol({
           width={effW + 2.4}
           height={effH + 2.4}
           fill="none"
-          stroke={isMarkingThis ? "#f59e0b" : asset.locked ? "#f59e0b" : "#0284c7"}
+          stroke={isMarkingThis ? "#f59e0b" : asset.locked ? "#f59e0b" : isDark ? "#ffffff" : "#0f0f0f"}
           strokeWidth={0.55}
           strokeOpacity={0.85}
           strokeDasharray="2,1.5"
@@ -734,7 +740,7 @@ function CadAsset2DSymbol({
                 height={4.2}
                 rx={0.8}
                 fill="#ffffff"
-                stroke="#0284c7"
+                stroke={isDark ? "#ffffff" : "#0f0f0f"}
                 strokeWidth={0.85}
                 pointerEvents="none"
               />
@@ -1011,6 +1017,7 @@ export function Panel2DCanvas() {
   const updateDuct = usePanelStore((s) => s.updateDuct);
   const addWire = usePanelStore((s) => s.addWire);
   const updateWire = usePanelStore((s) => s.updateWire);
+  const updateEnclosure = usePanelStore((s) => s.updateEnclosure);
   const removeWire = usePanelStore((s) => s.removeWire);
   const autoRouteAllWires = usePanelStore((s) => s.autoRouteAllWires);
   const addComponent = usePanelStore((s) => s.addComponent);
@@ -2816,7 +2823,7 @@ export function Panel2DCanvas() {
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/10"
               }`}
             >
-              <ChevronsLeftRight className="h-4 w-4" />
+              <DraftingCompass className="h-4 w-4" />
             </button>
             <span
               role="tooltip"
@@ -2975,20 +2982,6 @@ export function Panel2DCanvas() {
         visible={Boolean(!dragState && selectionTopCenter)}
       />
 
-      {/* Compact Measure Legend Pill (Top-Right, only while Dynamic Measure is active) */}
-      {showDynamicMeasure && (
-        <div className="pointer-events-none absolute top-8 sm:top-9 right-3 sm:right-4 z-20 hidden sm:flex items-center gap-3 rounded-xl border border-border bg-surface/92 px-3 py-1.5 text-[10.5px] font-mono text-muted-foreground shadow-raised backdrop-blur-md">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
-            <span>Antar Part</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
-            <span>Atas → Tengah (⌖)</span>
-          </span>
-        </div>
-      )}
-
       {/* Main Interactive SVG Canvas */}
       <svg
         className={`h-full w-full touch-none ${
@@ -3081,6 +3074,11 @@ export function Panel2DCanvas() {
               components={components}
               theme={theme}
               showDimensions={true}
+              zoom={zoom}
+              gridSnapMm={gridSnapMm}
+              screenToWorld={screenToWorld}
+              onUpdateEnclosure={updateEnclosure}
+              onPushUndoSnapshot={pushUndoSnapshot}
             />
           ) : (
             <g>
@@ -3612,7 +3610,7 @@ export function Panel2DCanvas() {
           />
           )}
 
-          {/* Measuring Dimension Overlay */}
+          {/* Measuring Dimension Overlay (zoom-compensated so badge stays compact when zoomed in) */}
           {measureStart && (measureEnd || measureHover) && (() => {
             const b = measureEnd ?? measureHover!;
             const sx1 = measureStart.xMm;
@@ -3624,6 +3622,12 @@ export function Panel2DCanvas() {
             const dist = Math.hypot(dx, dy);
             const midX = (sx1 + sx2) / 2;
             const midY = (sy1 + sy2) / 2;
+            const inv = 1 / zoom;
+            const mainLabel = `L = ${formatDim(dist, displayUnit)}`;
+            const subLabel = `ΔX:${formatDim(dx, displayUnit)}  ΔY:${formatDim(dy, displayUnit)}`;
+            const badgeW = Math.max(mainLabel.length * 6.4, subLabel.length * 5.4, 96) * inv + 14 * inv;
+            const badgeH = 28 * inv;
+            const badgeY = midY - badgeH - 8 * inv;
             return (
               <g className="pointer-events-none">
                 {/* Orthogonal ΔX & ΔY guides */}
@@ -3635,8 +3639,8 @@ export function Panel2DCanvas() {
                       x2={sx2}
                       y2={sy1}
                       stroke="#64748b"
-                      strokeWidth={0.7}
-                      strokeDasharray="3,2"
+                      strokeWidth={1 * inv}
+                      strokeDasharray={`${4 * inv},${3 * inv}`}
                     />
                     <line
                       x1={sx2}
@@ -3644,8 +3648,8 @@ export function Panel2DCanvas() {
                       x2={sx2}
                       y2={sy2}
                       stroke="#64748b"
-                      strokeWidth={0.7}
-                      strokeDasharray="3,2"
+                      strokeWidth={1 * inv}
+                      strokeDasharray={`${4 * inv},${3 * inv}`}
                     />
                   </>
                 )}
@@ -3656,44 +3660,52 @@ export function Panel2DCanvas() {
                   x2={sx2}
                   y2={sy2}
                   stroke="#0284c7"
-                  strokeWidth={1.2}
-                  markerStart="url(#measure-arrow)"
-                  markerEnd="url(#measure-arrow)"
+                  strokeWidth={1.6 * inv}
                 />
-                <circle cx={sx1} cy={sy1} r={2.2} fill="#0284c7" />
-                <circle cx={sx2} cy={sy2} r={2.2} fill="#0284c7" />
-                {/* Dimension Label */}
-                <rect
-                  x={midX - 42}
-                  y={midY - 12}
-                  width={84}
-                  height={16}
-                  rx={2.5}
-                  fill="#0f172a"
-                  fillOpacity={0.92}
+                <circle cx={sx1} cy={sy1} r={3.2 * inv} fill="#0284c7" />
+                <circle cx={sx2} cy={sy2} r={3.2 * inv} fill="#0284c7" />
+                {/* Subtle leader line from midpoint to badge */}
+                <line
+                  x1={midX}
+                  y1={midY}
+                  x2={midX}
+                  y2={badgeY + badgeH}
                   stroke="#0284c7"
-                  strokeWidth={0.7}
+                  strokeWidth={0.9 * inv}
+                  strokeOpacity={0.7}
+                />
+                {/* Compact Zoom-Compensated Dimension Label */}
+                <rect
+                  x={midX - badgeW / 2}
+                  y={badgeY}
+                  width={badgeW}
+                  height={badgeH}
+                  rx={4 * inv}
+                  fill="#0f0f0f"
+                  fillOpacity={0.94}
+                  stroke="#0284c7"
+                  strokeWidth={1 * inv}
                 />
                 <text
                   x={midX}
-                  y={midY - 5}
-                  fontSize={5}
-                  fontFamily="monospace"
+                  y={badgeY + 11.5 * inv}
+                  fontSize={10 * inv}
+                  fontFamily="JetBrains Mono, ui-monospace, monospace"
                   fontWeight="bold"
-                  fill="#f8fafc"
+                  fill="#ffffff"
                   textAnchor="middle"
                 >
-                  L={formatDim(dist, displayUnit)}
+                  {mainLabel}
                 </text>
                 <text
                   x={midX}
-                  y={midY + 1.5}
-                  fontSize={3.8}
-                  fontFamily="monospace"
+                  y={badgeY + 22.5 * inv}
+                  fontSize={8.5 * inv}
+                  fontFamily="JetBrains Mono, ui-monospace, monospace"
                   fill="#93c5fd"
                   textAnchor="middle"
                 >
-                  ΔX:{formatDim(dx, displayUnit)} ΔY:{formatDim(dy, displayUnit)}
+                  {subLabel}
                 </text>
               </g>
             );
@@ -4044,9 +4056,11 @@ export function Panel2DCanvas() {
                 y={sy}
                 width={sw}
                 height={sh}
-                fill="#38bdf8"
-                fillOpacity={0.14}
-                stroke="#0284c7"
+                rx={2 / zoom}
+                fill={theme === "light" ? "#141414" : "#ffffff"}
+                fillOpacity={theme === "light" ? 0.04 : 0.05}
+                stroke={theme === "light" ? "#141414" : "#ffffff"}
+                strokeOpacity={theme === "light" ? 0.7 : 0.6}
                 strokeWidth={1.2 / zoom}
                 strokeDasharray={`${4 / zoom},${3 / zoom}`}
                 className="pointer-events-none"

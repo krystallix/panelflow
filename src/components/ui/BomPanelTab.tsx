@@ -470,7 +470,7 @@ export function BomPanelTab() {
                     </span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span className="max-w-[140px] truncate rounded border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                    <span className="max-w-[140px] truncate rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
                       {c.tags.join(", ")}
                     </span>
                     <span className="font-sans text-[10px] tabular-nums text-[#64748b] dark:text-slate-400">
@@ -545,7 +545,7 @@ export function BomPanelTab() {
                     </span>
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2">
-                    <span className="rounded border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                    <span className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
                       {a.materialType ? `BUSBAR • ${a.materialType.toUpperCase()}` : `CAD • ${a.format}`}
                     </span>
                     <span className="font-sans text-[10px] tabular-nums text-[#64748b] dark:text-slate-400">

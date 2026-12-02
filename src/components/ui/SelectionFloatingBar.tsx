@@ -3,10 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlignCenter,
-  AlignJustify,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
   AlignLeft,
   AlignRight,
+  AlignStartHorizontal,
   AlignStartVertical,
+  AlignVerticalDistributeCenter,
   ArrowRightLeft,
   Copy,
   Group,
@@ -72,6 +78,7 @@ export function SelectionFloatingBar({
   const copySelectedToClipboard = usePanelStore((s) => s.copySelectedToClipboard);
   const deleteSelectedItems = usePanelStore((s) => s.deleteSelectedItems);
   const alignSelectedItems = usePanelStore((s) => s.alignSelectedItems);
+  const distributeSelectedItems = usePanelStore((s) => s.distributeSelectedItems);
   const alignItemToPlate = usePanelStore((s) => s.alignItemToPlate);
   const alignComponentToRail = usePanelStore((s) => s.alignComponentToRail);
   const autoResizeToFit = usePanelStore((s) => s.autoResizeToFit);
@@ -283,6 +290,20 @@ export function SelectionFloatingBar({
   });
   const canGroup = isMulti && lockableTargets.length >= 2;
   const canLock = lockableTargets.length > 0;
+
+  // Count distinct alignable units (items sharing the same groupId count as 1 rigid unit)
+  const alignUnitKeys = new Set<string>();
+  for (const t of lockableTargets) {
+    let gid: string | undefined;
+    if (t.kind === "component") gid = components.find((c) => c.id === t.id)?.groupId;
+    else if (t.kind === "cad") gid = cadAssets.find((a) => a.id === t.id)?.groupId;
+    else if (t.kind === "rail") gid = rails.find((r) => r.id === t.id)?.groupId;
+    else if (t.kind === "duct") gid = ducts.find((d) => d.id === t.id)?.groupId;
+    alignUnitKeys.add(gid ? `group:${gid}` : `item:${t.kind}:${t.id}`);
+  }
+  const distinctAlignUnits = alignUnitKeys.size;
+  const isSingleGroupSelection = isMulti && distinctAlignUnits === 1;
+  const canDistribute = distinctAlignUnits >= 3;
 
   const isActive =
     visible &&
@@ -565,52 +586,18 @@ export function SelectionFloatingBar({
           <div
             className={`absolute ${
               openAlignBelow ? "top-full mt-2" : "bottom-full mb-2"
-            } left-1/2 -translate-x-1/2 z-50 w-40 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#141414] p-1.5 shadow-2xl`}
+            } left-1/2 -translate-x-1/2 z-50 w-48 rounded-xl border border-border bg-surface p-1.5 shadow-overlay text-surface-foreground`}
           >
-            <div className="px-2 py-1 mb-1 text-[11px] font-semibold text-slate-700 dark:text-zinc-200 border-b border-slate-200 dark:border-white/10">
+            <div className="px-2 py-1 mb-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-muted-foreground border-b border-border">
               {singleComp?.railId
                 ? "Align to Rail"
-                : isMulti
-                  ? "Align Selected"
-                  : "Align to Plate"}
+                : isSingleGroupSelection
+                  ? "Align Group to Plate"
+                  : isMulti
+                    ? "Align & Distribute"
+                    : "Align to Plate"}
             </div>
-            {isMulti ? (
-              <div className="flex flex-col gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    alignSelectedItems("left");
-                    setAlignOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-white/10 cursor-pointer"
-                >
-                  <AlignLeft className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
-                  <span>Align Left</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    alignSelectedItems("center");
-                    setAlignOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-white/10 cursor-pointer"
-                >
-                  <AlignCenter className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
-                  <span>Align Center</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    alignSelectedItems("top");
-                    setAlignOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-white/10 cursor-pointer"
-                >
-                  <AlignStartVertical className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
-                  <span>Align Top</span>
-                </button>
-              </div>
-            ) : singleComp?.railId ? (
+            {singleComp?.railId && !isMulti ? (
               <div className="flex flex-col gap-0.5">
                 {(["left", "center", "right"] as const).map((edge) => (
                   <button
@@ -620,33 +607,119 @@ export function SelectionFloatingBar({
                       alignComponentToRail(singleComp.id, edge);
                       setAlignOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs capitalize text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-white/10 cursor-pointer"
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs capitalize text-foreground hover:bg-secondary cursor-pointer"
                   >
-                    {edge === "left" && <AlignLeft className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />}
-                    {edge === "center" && <AlignCenter className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />}
-                    {edge === "right" && <AlignRight className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />}
+                    {edge === "left" && <AlignLeft className="h-3.5 w-3.5 text-muted-foreground" />}
+                    {edge === "center" && <AlignCenter className="h-3.5 w-3.5 text-muted-foreground" />}
+                    {edge === "right" && <AlignRight className="h-3.5 w-3.5 text-muted-foreground" />}
                     <span>Align {edge}</span>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col gap-0.5">
-                {(["top", "bottom", "left", "right"] as const).map((edge) => (
-                  <button
-                    key={edge}
-                    type="button"
-                    onClick={() => {
-                      if (activeSingle && activeSingle.kind !== "wire") {
-                        alignItemToPlate(activeSingle, edge);
-                      }
-                      setAlignOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs capitalize text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-white/10 cursor-pointer"
-                  >
-                    <AlignJustify className="h-3.5 w-3.5 text-slate-500 dark:text-zinc-400" />
-                    <span>Align {edge}</span>
-                  </button>
-                ))}
+              <div className="space-y-1.5">
+                {/* Horizontal Align: Left / Center / Right */}
+                <div>
+                  <div className="px-1.5 pb-1 text-[9.5px] font-mono uppercase tracking-wider text-subtle-foreground">
+                    Horizontal
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { mode: "left", label: "Left", Icon: AlignStartVertical },
+                        { mode: "center", label: "Center", Icon: AlignCenterVertical },
+                        { mode: "right", label: "Right", Icon: AlignEndVertical },
+                      ] as const
+                    ).map(({ mode, label, Icon }) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        title={`Align ${label}`}
+                        onClick={() => {
+                          if (isMulti) {
+                            alignSelectedItems(mode);
+                          } else if (activeSingle && activeSingle.kind !== "wire") {
+                            alignItemToPlate(activeSingle, mode);
+                          }
+                          setAlignOpen(false);
+                        }}
+                        className="flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] text-foreground hover:bg-secondary cursor-pointer transition-colors"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Vertical Align: Top / Middle / Bottom */}
+                <div>
+                  <div className="px-1.5 pb-1 text-[9.5px] font-mono uppercase tracking-wider text-subtle-foreground">
+                    Vertical
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { mode: "top", label: "Top", Icon: AlignStartHorizontal },
+                        { mode: "middle", label: "Middle", Icon: AlignCenterHorizontal },
+                        { mode: "bottom", label: "Bottom", Icon: AlignEndHorizontal },
+                      ] as const
+                    ).map(({ mode, label, Icon }) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        title={`Align ${label}`}
+                        onClick={() => {
+                          if (isMulti) {
+                            alignSelectedItems(mode);
+                          } else if (activeSingle && activeSingle.kind !== "wire") {
+                            alignItemToPlate(activeSingle, mode);
+                          }
+                          setAlignOpen(false);
+                        }}
+                        className="flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] text-foreground hover:bg-secondary cursor-pointer transition-colors"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Distribute (Horizontal & Vertical) for Multi-Select >= 3 units */}
+                {isMulti && !isSingleGroupSelection && (
+                  <div className="pt-1 border-t border-border">
+                    <div className="px-1.5 pb-1 text-[9.5px] font-mono uppercase tracking-wider text-subtle-foreground">
+                      Distribute
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <button
+                        type="button"
+                        disabled={!canDistribute}
+                        onClick={() => {
+                          distributeSelectedItems("horizontal");
+                          setAlignOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-foreground hover:bg-secondary cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        <AlignHorizontalDistributeCenter className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>Distribute Horizontal</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canDistribute}
+                        onClick={() => {
+                          distributeSelectedItems("vertical");
+                          setAlignOpen(false);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-foreground hover:bg-secondary cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        <AlignVerticalDistributeCenter className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>Distribute Vertical</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

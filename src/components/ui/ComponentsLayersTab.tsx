@@ -163,7 +163,7 @@ export function ComponentsLayersTab() {
   const rowBaseClass = (active: boolean) =>
     `group flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition-colors cursor-pointer ${
       active
-        ? "border-sky-500/40 bg-sky-500/12 text-sky-900 dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-white"
+        ? "border-border-strong bg-secondary text-foreground"
         : "border-transparent hover:border-slate-200 hover:bg-slate-100/80 dark:hover:border-white/10 dark:hover:bg-white/5 text-slate-700 dark:text-zinc-300"
     }`;
 
@@ -539,7 +539,7 @@ export function ComponentsLayersTab() {
                           className={rowBaseClass(active)}
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="inline-flex shrink-0 rounded bg-sky-500/15 px-1 py-0.5 text-[9px] font-bold uppercase text-sky-600 dark:text-sky-400">
+                            <span className="inline-flex shrink-0 rounded border border-border bg-secondary px-1 py-0.5 font-mono text-[9px] font-semibold uppercase text-muted-foreground">
                               {asset.format}
                             </span>
                             <div className="min-w-0">

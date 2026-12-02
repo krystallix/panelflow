@@ -172,7 +172,7 @@ export const RailsDuctsLayer2D = React.memo(function RailsDuctsLayer2D({
                     hasDuctOverlap
                       ? "#ef4444"
                       : isSelected
-                        ? "#0284c7"
+                        ? "#0f0f0f"
                         : d.locked
                           ? "#d97706"
                           : "#64748b"
@@ -241,7 +241,7 @@ export const RailsDuctsLayer2D = React.memo(function RailsDuctsLayer2D({
                     y={-d.yMm - 3}
                     width={6}
                     height={6}
-                    fill="#0284c7"
+                    fill="#0f0f0f"
                     className="cursor-ew-resize"
                     onPointerDown={(e) => {
                       e.stopPropagation();
@@ -254,7 +254,7 @@ export const RailsDuctsLayer2D = React.memo(function RailsDuctsLayer2D({
                     y={y - 3}
                     width={6}
                     height={6}
-                    fill="#0284c7"
+                    fill="#0f0f0f"
                     className="cursor-ns-resize"
                     onPointerDown={(e) => {
                       e.stopPropagation();
@@ -343,7 +343,7 @@ export const RailsDuctsLayer2D = React.memo(function RailsDuctsLayer2D({
                     hasRailOverlap
                       ? "#ef4444"
                       : isSelected
-                        ? "#0284c7"
+                        ? "#0f0f0f"
                         : r.locked
                           ? "#d97706"
                           : "#475569"
@@ -398,7 +398,7 @@ export const RailsDuctsLayer2D = React.memo(function RailsDuctsLayer2D({
                     y={y + 14.5}
                     width={6}
                     height={6}
-                    fill="#0284c7"
+                    fill="#0f0f0f"
                     className="cursor-ew-resize"
                     onPointerDown={(e) => {
                       e.stopPropagation();
@@ -411,7 +411,7 @@ export const RailsDuctsLayer2D = React.memo(function RailsDuctsLayer2D({
                     y={y + 14.5}
                     width={6}
                     height={6}
-                    fill="#0284c7"
+                    fill="#0f0f0f"
                     className="cursor-ew-resize"
                     onPointerDown={(e) => {
                       e.stopPropagation();
